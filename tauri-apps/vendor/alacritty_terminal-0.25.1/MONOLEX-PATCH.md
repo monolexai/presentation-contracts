@@ -39,7 +39,7 @@ it. A follower engine that does not set it shows the same screen.
 
 lib-atomic-renderer reads the flag and the four events only under its
 `terminal-signals` feature, which lib-headless-session turns on. Desktop,
-VI02, OSOX and OX patch in this same copy and leave the feature off.
+02 and OX patch in this same copy and leave the feature off.
 
 ## src/lib.rs — three `#[cfg(not(target_arch = "wasm32"))]` lines
 
@@ -252,7 +252,7 @@ template its last reset left, so the reset on its return clears it as a new
 row would be.
 
 None of these getters takes `&mut self`. Only `lib-headless-session` calls
-them. VI02, OSOX and OX patch in this same copy and do not call them; their
+them. 02 and OX patch in this same copy and do not call them; their
 behaviour is the same with or without them.
 
 ## src/grid/row.rs — `Row::grow` counts the old cells as written, 2026-11-06
@@ -268,7 +268,7 @@ a reset whose template matches the new last cell cleared only up to `occ` and
 left the old colour. Counting the old cells as written makes that reset clear
 them too. The cost is one reset of the old cells after a widen.
 
-Headless, VI02, OSOX and OX patch in this same copy, so Headless's engine and
+Headless, 02 and OX patch in this same copy, so Headless's engine and
 every follower reset alike (research atomic-stream W22). Test:
 `lib-headless-session` `a_row_cleared_in_colour_then_widened_clears_in_both_engines`.
 
@@ -300,7 +300,7 @@ Research row: the painter/scene-render wasm32 probe (scene-render-20260917).
 ## Maintenance review 2026-10-24
 
 Owner: Monolex terminal/renderer dependency maintenance. Review weekly and when
-the upstream terminal or coordinated OSOX/VI02/OX pins change. This is a source
+the upstream terminal or the coordinated pins of OX and 02 change. This is a source
 exception, not an upstream LTS designation.
 
 The current upstream registry release reviewed is 0.26.0 (archive SHA256
@@ -326,4 +326,4 @@ one), with native PTY/renderer tests, upstream reference grids, serde loading,
 history-cap/alternate-screen/reset/reflow fixtures and real Wasm acceptance.
 A rebase keeps the exception until those features are upstream; a newer
 version number alone never closes it. Preserve coordinated Git source identity
-for OSOX/VI02/OX consumers of this crate.
+for the OX and 02 consumers of this crate.

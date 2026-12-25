@@ -1,9 +1,8 @@
 # Shared presentation libraries
 
 These libraries handle terminal input, rendering, keyboard bindings, themes
-and presentation settings for [OSOX](https://github.com/monolexai/OSOX).
-To run a complete application, start with [OX](https://github.com/monolexai/OXv0)
-or [OXnet](https://github.com/monolexai/OXnet).
+and presentation settings for [OX](https://github.com/monolexai/ox) and the
+Monolex apps. To run a complete application, start with OX.
 
 ## Build
 

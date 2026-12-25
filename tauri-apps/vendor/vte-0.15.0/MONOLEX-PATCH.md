@@ -61,7 +61,7 @@ Only lib-atomic-renderer's `exact-cut` feature calls the getters, and only
 lib-headless-session enables that feature.
 
 The `advance_partial_utf8` fix changes what is printed, so every engine that
-follows Headless takes it in the same window: Headless, VI02, OSOX and OX
+follows Headless takes it in the same window: Headless, 02 and OX
 patch crates.io's `vte` to this copy. Otherwise a follower and Headless would
 part on such input.
 
