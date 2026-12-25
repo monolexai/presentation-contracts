@@ -1,0 +1,33 @@
+@layer monolex-factory-fallback;
+@import "../../design-system/tokens/tokens.css" layer(monolex-factory-fallback);
+@import "../../design-system/tokens/roles.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/icon.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/focus.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/segment.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/dialog.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/menu.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/toast.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/notice.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/tip.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/button.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/link.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/field.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/switch.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/tabs.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/row.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/bar.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/caption.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/state-word.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/composer.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/prose.css" layer(monolex-factory-fallback);
+@import "../../design-system/ui/syntax.css" layer(monolex-factory-fallback);
+@import "./scrollbar.css" layer(monolex-factory-fallback);
+
+@layer monolex-factory-fallback {
+  :where(:root) {
+    --vmd-font-ui: var(--ui-font-family, var(--design-font-ui, var(--font-family-ui)));
+    --vmd-font-editor: var(--vmd-user-font-family, var(--prose-font, var(--design-font-prose, var(--font-family-default))));
+    --vmd-font-mono: var(--vmd-user-code-font-family, var(--prose-mono, var(--design-font-mono, var(--font-family-mono))));
+    --vmd-heading-font: var(--vmd-user-heading-font-family, var(--prose-heading-font, var(--design-font-heading, inherit)));
+  }
+}

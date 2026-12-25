@@ -1,0 +1,32 @@
+{
+  "name": "@monolex/app-frame-kit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Package-side client of the Monolex app host frame bridge (monolex.app-host 1.x).",
+  "sideEffects": ["*.css"],
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./protocol": "./src/protocol.ts",
+    "./client": "./src/client.ts",
+    "./engine": "./src/engine.ts",
+    "./theme": "./src/theme.ts",
+    "./prefs": "./src/prefs.ts",
+    "./keys": "./src/keys.ts",
+    "./lifecycle": "./src/lifecycle.ts",
+    "./scrollbar": "./src/scrollbar.ts",
+    "./atoms": "./src/atoms.ts",
+    "./design.css": "./src/design.css",
+    "./scrollbar.css": "./src/scrollbar.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "typescript": "~5.6.2",
+    "vitest": "^5.0.5"
+  }
+}

@@ -1,0 +1,12 @@
+[package]
+repository = "https://github.com/monolexai/presentation-contracts"
+publish = false
+name = "lib-vte-pump"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The shared VTE DRIVER pump: owns the feed→tick→pull→ack select-loop that drives an AtomicState, parameterized over a host message / AckMode / ResizePolicy / present-callback. It drives the VTE state; it is NOT the state (that is lib-atomic-renderer::AtomicState)."
+
+[dependencies]
+lib-atomic-renderer = { path = "../lib-atomic-renderer" }
+tokio = { workspace = true }

@@ -1,0 +1,106 @@
+:where(:root) {
+  --prose-font: initial;
+  --prose-mono: initial;
+  --prose-heading-font: initial;
+  --prose-size: initial;
+  --prose-leading: initial;
+  --prose-code-leading: var(--line-code, 1.5);
+  --prose-weight: initial;
+  --prose-strong: var(--font-weight-strong, 600);
+  --prose-label: var(--font-weight-medium, 500);
+  --prose-color: var(--color-text-primary, var(--mlx-ink));
+  --prose-muted: var(--color-text-secondary, var(--mlx-muted));
+  --prose-link: var(--color-accent, var(--mlx-signal));
+  --prose-line: var(--color-border-primary, var(--mlx-line));
+  --prose-line-soft: var(--color-separator, var(--mlx-line-soft, var(--mlx-line)));
+  --prose-code-bg: var(--color-bg-secondary, var(--mlx-code));
+  --prose-radius: var(--radius-sm, 4px);
+  --prose-rule: var(--border-thin, 1px);
+  --prose-density: 1;
+  --prose-gap: 1em;
+  --prose-h1: 1.69em;
+  --prose-h2: 1.31em;
+  --prose-h3: 1.15em;
+  --prose-h4: 1em;
+  --prose-h1-before: 4.25;
+  --prose-h2-before: 3.5;
+  --prose-h3-before: 2.5;
+  --prose-h4-before: 1.75;
+  --prose-h1-after: 1.05;
+  --prose-h2-after: 0.85;
+  --prose-h3-after: 0.6;
+  --prose-h4-after: 0.5;
+  --prose-heading-adjacent: 0.75;
+  --prose-heading-leading: var(--line-tight, 1.25);
+  --prose-list-inset: 1.55em;
+  --prose-list-gap: 0.25em;
+  --prose-cell-pad: 0.35em;
+  --prose-cell-gutter: 1.4em;
+  --prose-code-ratio: 0.9em;
+}
+:is(.ui-prose, .wiki-prose) {
+  --prose-unit: var(--prose-size, var(--type-read, 14px));
+  --prose-region-density: var(--prose-density);
+}
+:is(.vmd-content, .variable-md-editor-container) {
+  --prose-unit: var(--vmd-user-font-size, var(--prose-size, var(--type-read, 14px)));
+  --prose-region-density: var(--prose-density);
+}
+.mlx-chat-markdown {
+  --prose-unit: var(--chat-user-font-size, var(--prose-size, var(--mlx-font-content-size)));
+  --prose-region-density: calc(var(--prose-density) * var(--mlx-density, 1));
+}
+.ui-prose--compact { --prose-density: 0.75; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) {
+  color: var(--prose-color);
+  font-family: var(--prose-font, var(--design-font-prose, var(--font-family-default, system-ui)));
+  font-size: var(--prose-size, var(--type-read, var(--mlx-font-content-size, 14px)));
+  font-weight: var(--prose-weight, var(--font-weight-normal, var(--mlx-font-content-weight, 400)));
+  line-height: var(--prose-leading, var(--line-read, var(--mlx-font-content-line-height, 1.6)));
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.mlx-chat-markdown {
+  font-family: var(--chat-user-font-family, var(--prose-font, var(--design-font-prose, var(--mlx-font-content))));
+  font-size: var(--chat-user-font-size, var(--prose-size, var(--mlx-font-content-size)));
+  font-weight: var(--chat-user-font-weight, var(--prose-weight, var(--mlx-font-content-weight, 400)));
+  line-height: var(--chat-user-line-height, var(--prose-leading, var(--mlx-font-content-line-height)));
+}
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) > :first-child { margin-top: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) > :last-child { margin-bottom: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) p { margin: 0 0 var(--prose-gap); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(ul, ol) { margin: 0 0 var(--prose-gap); padding-inline-start: var(--prose-list-inset); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) ul { list-style-type: disc; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) ol { list-style-type: decimal; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) li { padding-inline-start: 0.15em; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) li + li { margin-top: var(--prose-list-gap); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) li > p { margin: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) li > :is(ul, ol) { margin-block: var(--prose-list-gap) 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) ul ul { list-style-type: circle; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) ul ul ul { list-style-type: square; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) blockquote { margin: 0 0 var(--prose-gap); padding: 0.15em 0 0.15em 0.9em; border-inline-start: calc(var(--prose-rule) * 2) solid var(--prose-line); color: var(--prose-muted); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) blockquote > :last-child { margin-bottom: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) a { color: var(--prose-link); text-decoration: underline; text-underline-offset: 0.15em; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) a:hover { text-decoration-thickness: var(--prose-rule); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) a:focus-visible { outline: calc(var(--prose-rule) * 2) solid var(--prose-link); outline-offset: calc(var(--prose-rule) * 2); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :not(pre) > code { padding: 0.08em 0.32em; border: var(--prose-rule) solid var(--prose-line); border-radius: var(--prose-radius); background: var(--prose-code-bg); font-family: var(--prose-mono, var(--mlx-font-mono, var(--font-family-mono, monospace))); font-size: calc(var(--prose-code-ratio) * var(--type-mono-ratio, 1)); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) pre { max-width: 100%; margin: 0 0 var(--prose-gap); padding: 0.75em 1em; overflow-x: auto; border: var(--prose-rule) solid var(--prose-line); border-radius: var(--prose-radius); background: var(--prose-code-bg); font-family: var(--prose-mono, var(--mlx-font-mono, var(--font-family-mono, monospace))); font-size: calc(var(--prose-code-ratio) * var(--type-mono-ratio, 1)); line-height: var(--prose-code-leading); white-space: pre; overflow-wrap: normal; word-break: normal; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) pre > code { padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font-family: inherit; font-size: inherit; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) del { color: var(--prose-muted); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) hr { margin: calc(var(--prose-gap) * 1.5) 0; border: 0; border-top: var(--prose-rule) solid var(--prose-line); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(h1, h2, h3, h4, h5, h6) { max-inline-size: 54ch; color: inherit; font-family: var(--prose-heading-font, var(--design-font-heading, inherit)); font-weight: var(--prose-strong); line-height: var(--prose-heading-leading); text-wrap: balance; }
+.mlx-chat-markdown :is(h3, h4, h5, h6) { font-family: var(--chat-user-font-family, var(--prose-heading-font, var(--design-font-heading, inherit))); }
+.ui-prose h1, :is(.mlx-chat-markdown, .wiki-prose) h3 { font-size: var(--prose-h1); margin-block: calc(var(--prose-unit) * var(--prose-h1-before) * var(--prose-region-density)) calc(var(--prose-unit) * var(--prose-h1-after)); }
+.ui-prose h2, :is(.mlx-chat-markdown, .wiki-prose) h4 { font-size: var(--prose-h2); margin-block: calc(var(--prose-unit) * var(--prose-h2-before) * var(--prose-region-density)) calc(var(--prose-unit) * var(--prose-h2-after)); }
+.ui-prose h3, :is(.mlx-chat-markdown, .wiki-prose) h5 { font-size: var(--prose-h3); margin-block: calc(var(--prose-unit) * var(--prose-h3-before) * var(--prose-region-density)) calc(var(--prose-unit) * var(--prose-h3-after)); }
+.ui-prose :is(h4, h5, h6), :is(.mlx-chat-markdown, .wiki-prose) h6 { font-size: var(--prose-h4); margin-block: calc(var(--prose-unit) * var(--prose-h4-before) * var(--prose-region-density)) calc(var(--prose-unit) * var(--prose-h4-after)); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) { margin-top: calc(var(--prose-unit) * var(--prose-heading-adjacent)); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(blockquote, li) > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) table { display: block; max-width: 100%; margin: 0 0 var(--prose-gap); overflow-x: auto; border-collapse: collapse; font-size: 1em; line-height: var(--prose-leading); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(th, td) { padding: var(--prose-cell-pad) var(--prose-cell-gutter) var(--prose-cell-pad) 0; border: 0; border-bottom: var(--prose-rule) solid var(--prose-line-soft); text-align: start; vertical-align: top; overflow-wrap: break-word; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(th, td):first-child { min-inline-size: 8.5em; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) .mlx-chat-table-prose :is(th, td):not(:first-child) { min-inline-size: 12em; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(th, td):last-child { padding-inline-end: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) thead th { border-bottom-color: var(--prose-line); color: var(--prose-muted); font-size: var(--prose-code-ratio); font-weight: var(--prose-label); }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) tbody tr:last-child > :is(th, td) { border-bottom: 0; }
+:is(.ui-prose, .mlx-chat-markdown, .wiki-prose) :is(th, td) code { padding: 0; border: 0; background: transparent; white-space: nowrap; }

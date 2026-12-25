@@ -1,0 +1,106 @@
+.ui-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--ui-switch-width, calc(var(--ui-space-unit) * 8));
+  height: var(--ui-switch-height, calc(var(--ui-space-unit) * 4.5));
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-switch-off, color-mix(in oklab, var(--ui-mix-base) 40%, transparent));
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color var(--ui-motion-fast);
+}
+
+.ui-switch::before {
+  content: "";
+  position: absolute;
+  top: calc((var(--ui-switch-height, calc(var(--ui-space-unit) * 4.5)) - var(--ui-switch-knob, calc(var(--ui-space-unit) * 3.5))) / 2);
+  left: calc((var(--ui-switch-height, calc(var(--ui-space-unit) * 4.5)) - var(--ui-switch-knob, calc(var(--ui-space-unit) * 3.5))) / 2);
+  width: var(--ui-switch-knob, calc(var(--ui-space-unit) * 3.5));
+  height: var(--ui-switch-knob, calc(var(--ui-space-unit) * 3.5));
+  border-radius: 50%;
+  background: var(--ui-switch-knob-color, var(--color-text-on-accent));
+  transition: transform var(--ui-motion-fast);
+}
+
+.ui-switch:checked { background: var(--ui-switch-on, var(--ui-focus)); }
+
+.ui-switch:checked::before {
+  transform: translateX(calc(var(--ui-switch-width, calc(var(--ui-space-unit) * 8)) - var(--ui-switch-height, calc(var(--ui-space-unit) * 4.5))));
+}
+
+.ui-check,
+:where(.ui-checks) :where(input[type="checkbox"], input[type="radio"]):not(.ui-switch) {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--ui-check-size, calc(var(--ui-space-unit) * 3.5));
+  height: var(--ui-check-size, calc(var(--ui-space-unit) * 3.5));
+  margin: 0;
+  border: var(--ui-line-width) solid var(--ui-check-edge, color-mix(in oklab, var(--ui-mix-base) 40%, transparent));
+  border-radius: calc(var(--ui-space-unit) * var(--ui-corner-scale, 1));
+  background: transparent;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+
+.ui-check--radio,
+:where(.ui-checks) :where(input[type="radio"]):not(.ui-switch) {
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .ui-check:not(:disabled, :checked):hover,
+  :where(.ui-checks) :where(input[type="checkbox"], input[type="radio"]):not(.ui-switch, :disabled, :checked):hover {
+    border-color: var(--ui-muted);
+  }
+}
+
+.ui-check:checked,
+:where(.ui-checks) :where(input[type="checkbox"], input[type="radio"]):not(.ui-switch):checked {
+  border-color: var(--ui-check-on, var(--ui-focus));
+  background: var(--ui-check-on, var(--ui-focus));
+}
+
+.ui-check:not(.ui-check--radio, [type="radio"]):checked::after,
+:where(.ui-checks) :where(input[type="checkbox"]):not(.ui-switch):checked::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 2px);
+  top: calc(50% - 5.5px);
+  width: 4px;
+  height: 8px;
+  border: solid var(--ui-check-mark, var(--color-text-on-accent));
+  border-width: 0 1.75px 1.75px 0;
+  transform: rotate(45deg);
+}
+
+:is(.ui-check--radio, .ui-check[type="radio"]):checked::after,
+:where(.ui-checks) :where(input[type="radio"]):not(.ui-switch):checked::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-check-mark, var(--color-text-on-accent));
+}
+
+:is(.ui-switch, .ui-check):disabled,
+:where(.ui-checks) :where(input[type="checkbox"], input[type="radio"]):disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch, .ui-switch::before, .ui-check,
+  :where(.ui-checks) :where(input[type="checkbox"], input[type="radio"]) { transition: none; }
+}

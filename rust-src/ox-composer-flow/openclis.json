@@ -1,0 +1,10 @@
+{
+  "name":"ox-composer-flow","kind":"dataset","version":"1.0.0","repo":"monolexai/presentation-contracts",
+  "description":"Flow composer: theme-filled accent rail, separate status and native editing.","category":"dataset",
+  "dataset":{"file":"ox-composer-flow.tar.gz","format":"tar.gz","entrypoint":"composer-design",
+    "data_version":"1.0.0","schema_version":"monolex.composer-pack.v2",
+    "files":{
+      "composer-design":{"path":"data/design.json","media_type":"application/json","role":"composer-design"},
+      "provenance":{"path":"data/provenance.json","media_type":"application/json","role":"provenance"}
+    }}
+}

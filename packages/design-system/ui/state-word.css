@@ -1,0 +1,12 @@
+.ui-state-word {
+  color: var(--ui-state-word-neutral, var(--ui-muted));
+  font-size: var(--ui-state-word-size, var(--type-meta));
+  font-weight: var(--ui-state-word-weight, var(--font-weight-normal, 400));
+  white-space: nowrap;
+}
+
+.ui-state-word[data-tone="quiet"] { color: var(--ui-state-word-quiet, var(--ui-faint)); }
+.ui-state-word[data-tone="success"] { color: var(--ui-state-word-success, var(--ui-success)); }
+.ui-state-word[data-tone="warning"] { color: var(--ui-state-word-warning, var(--ui-warning)); }
+.ui-state-word[data-tone="danger"] { color: var(--ui-state-word-danger, var(--ui-danger-text)); }
+.ui-state-word[data-tone="accent"] { color: var(--ui-state-word-accent, var(--ui-focus)); }

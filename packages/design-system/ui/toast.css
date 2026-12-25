@@ -1,0 +1,26 @@
+.ui-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-toast-gap, var(--ui-space-4));
+  box-sizing: border-box;
+  max-width: var(--ui-toast-width, calc(var(--ui-space-unit) * 90));
+  padding: var(--ui-toast-pad, calc(var(--ui-space-unit) * 2.5) var(--ui-space-5));
+  border: var(--ui-line-width) solid var(--ui-line);
+  border-radius: var(--ui-corner-menu);
+  corner-shape: var(--ui-corner-shape);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-toast-shadow, var(--ui-menu-shadow, var(--shadow-menu)));
+  color: var(--ui-text);
+  font-family: var(--font-family-ui);
+  font-size: var(--type-body);
+  pointer-events: auto;
+}
+
+.ui-toast__icon {
+  flex: none;
+  color: var(--color-info);
+}
+
+.ui-toast[data-tone="success"] .ui-toast__icon { color: var(--ui-success); }
+.ui-toast[data-tone="warning"] .ui-toast__icon { color: var(--ui-warning); }
+.ui-toast[data-tone="danger"] .ui-toast__icon { color: var(--ui-danger-text); }

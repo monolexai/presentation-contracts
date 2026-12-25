@@ -1,0 +1,14 @@
+[package]
+repository = "https://github.com/monolexai/presentation-contracts"
+publish = false
+name = "lib-keybinding"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Terminal keybinding engine — default mappings + JSON config override"
+
+[dependencies]
+lib-terminal-io = { path = "../lib-terminal-io" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+dirs = { workspace = true }

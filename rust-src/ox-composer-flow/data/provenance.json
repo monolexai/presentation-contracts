@@ -1,0 +1,5 @@
+{
+  "patterns":["P09"],
+  "basis":"The existing Accent Rail v2 geometry, named as an independently selectable companion to Flow.",
+  "authority":"Host owns buffer, caret, IME, theme, status groups, key reservations and submit behavior."
+}

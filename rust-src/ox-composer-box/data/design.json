@@ -1,0 +1,7 @@
+{
+  "schema":"monolex.composer-pack.v2","renderer_abi":"native.composer.v2",
+  "id":"box","name":"Rounded Box","version":"1.0.0",
+  "chrome":{"border":"none","marker":"plain","inset":2,"min_rows":1,"max_rows":8,"hints":true,
+    "top":"rounded","bottom":"merged","lead":"none","status_seat":"on-rule","gap":false,
+    "fill":"none","composer_background":"none","workzone_separator":"off"}
+}

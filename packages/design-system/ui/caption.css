@@ -1,0 +1,30 @@
+.ui-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  margin: 0;
+  padding: var(--ui-caption-pad, var(--ui-space-5) var(--row-inset) var(--ui-space-2));
+  overflow: hidden;
+  color: var(--ui-caption-color, var(--ui-faint));
+  font-family: var(--ui-font, var(--font-family-ui));
+  font-size: var(--ui-caption-size, var(--type-caption));
+  font-weight: var(--ui-caption-weight, var(--font-weight-strong));
+  line-height: var(--line-tight);
+  letter-spacing: var(--ui-caption-tracking, normal);
+  text-overflow: ellipsis;
+  text-transform: var(--ui-caption-case, none);
+  white-space: nowrap;
+}
+
+.ui-caption--inline {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.ui-caption--sticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--ui-caption-ground, var(--list-ground, var(--color-bg-primary)));
+}

@@ -1,0 +1,6 @@
+/target/
+**/target/
+**/node_modules/
+/packages/design-system/icons/dist/
+/.niia/
+/.monogram/

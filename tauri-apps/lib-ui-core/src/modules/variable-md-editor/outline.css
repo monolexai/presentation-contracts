@@ -1,0 +1,35 @@
+@layer surface {
+.toc-content > .vmd-outline-row {
+  --ui-row-pad-block: var(--spacing-2xs);
+  --ui-row-inset: 1.75ch;
+  --ui-row-gap: 0;
+  display: flex;
+  padding: var(--ui-row-pad-block) 0;
+  padding-inline-start: var(--ui-row-inset);
+  font-family: var(--font-family-ui);
+  font-size: var(--type-meta);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-ui);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vmd-outline-guide {
+  flex: none;
+  display: inline-block;
+  font-family: var(--font-family-mono);
+  color: var(--ui-faint);
+  line-height: inherit;
+  white-space: pre;
+  transform: scaleY(1.5);
+  transform-origin: center;
+}
+
+.vmd-outline-text {
+  min-inline-size: 0;
+  padding-inline-start: .5ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+}

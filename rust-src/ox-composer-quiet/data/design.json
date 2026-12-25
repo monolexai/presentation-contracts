@@ -1,0 +1,7 @@
+{
+  "schema":"monolex.composer-pack.v1",
+  "renderer_abi":"native.composer.v1",
+  "id":"quiet","name":"Quiet composer","version":"1.0.0",
+  "chrome":{"border":"rule","marker":"chevron","inset":0,"min_rows":1,"max_rows":8,"hints":true},
+  "keys":{"newline":["shift+enter","ctrl+j"],"toggle_tools":["alt+t"]}
+}

@@ -1,0 +1,8 @@
+{
+  "name":"ox-composer-quiet","kind":"dataset","version":"1.0.0","repo":"monolexai/presentation-contracts",
+  "description":"A quiet native composer with bounded height and thin rules.","category":"dataset",
+  "dataset":{"file":"ox-composer-quiet.tar.gz","format":"tar.gz","entrypoint":"composer-design",
+    "data_version":"1.0.0","schema_version":"monolex.composer-pack.v1",
+    "files":{"composer-design":{"path":"data/design.json","media_type":"application/json","role":"composer-design"},
+      "provenance":{"path":"data/provenance.json","media_type":"application/json","role":"provenance"}}}
+}

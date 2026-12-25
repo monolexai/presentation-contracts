@@ -1,0 +1,4 @@
+{
+  "coverage":["execution","observation","file-change","tool","web","plan","task","turn-outcome","divider","model-change","diagnostics"],
+  "authority":"Data-only recipes. The native host owns facts, source mapping, actions and state words. OpenCLIs metadata owns package identity and integrity."
+}

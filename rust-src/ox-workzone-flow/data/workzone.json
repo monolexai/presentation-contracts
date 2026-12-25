@@ -1,0 +1,17 @@
+{
+  "schema":"monolex.workzone-pack.v1",
+  "id":"monolex.flow","version":"1.0.0","name":"Flow","rendererVersion":1,
+  "defaultMode":"compact",
+  "layouts":{
+    "compact":{
+      "preferredHeightPercent":25,"minBodyRows":4,"maxRows":8,"minWidth":0,
+      "categories":false,"categoryWidth":18,"categoryMinWidth":88,
+      "showDescriptions":false,"maxVisibleColumns":1,"columnGap":2,"horizontalPadding":1
+    },
+    "browser":{
+      "preferredHeightPercent":60,"minBodyRows":6,"maxRows":32,"minWidth":72,
+      "categories":true,"categoryWidth":18,"categoryMinWidth":88,
+      "showDescriptions":true,"maxVisibleColumns":2,"columnGap":2,"horizontalPadding":1
+    }
+  }
+}

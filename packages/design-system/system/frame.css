@@ -1,0 +1,326 @@
+.frame {
+  display: grid;
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr)
+    var(--border-thin)
+    [m] var(--w-m, 0px)
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default));
+  height: 100vh;
+  overflow: hidden;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
+
+.frame__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.frame__col:has(> .bar [data-tip]:is(:hover, :focus-visible, [data-twin-state="hover"], [data-twin-state="focus"])) {
+  overflow: visible;
+  z-index: var(--z-dropdown);
+}
+
+.frame__col--s {
+  order: 0;
+}
+
+.frame__col--t {
+  order: 2;
+}
+
+.frame__col--m {
+  order: 4;
+}
+
+.frame__col--w {
+  order: 6;
+}
+
+.frame__resizer {
+  position: relative;
+  z-index: var(--z-sticky);
+  background: var(--color-border-primary);
+  cursor: col-resize;
+  transition: background var(--transition-fast);
+}
+
+.frame__resizer::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: var(--hit-area);
+  transform: translateX(-50%);
+}
+
+.frame__resizer--t-s {
+  order: 1;
+}
+
+.frame__resizer--m-t {
+  order: 3;
+}
+
+.frame__resizer--smd-m {
+  order: 5;
+}
+
+.frame__resizer--row {
+  width: auto;
+  height: var(--border-thin);
+  cursor: row-resize;
+}
+
+.frame__resizer--row::before {
+  inset-block: auto;
+  inset-inline: 0;
+  top: 50%;
+  left: auto;
+  width: auto;
+  height: var(--hit-area);
+  transform: translateY(-50%);
+}
+
+.frame__resizer:is(:hover, [data-twin-state="hover"]) {
+  background: var(--color-accent);
+}
+
+.frame__resizer:is(:focus-visible, [data-twin-state="focus"]) {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.frame__resizer:is(:active, [data-twin-state="active"]) {
+  background: var(--color-accent);
+}
+
+.frame__resizer:is([aria-disabled="true"], [data-twin-state="disabled"]) {
+  background: var(--color-border-subtle);
+  cursor: default;
+}
+
+.frame--rail-s {
+  --w-s: var(--sidebar-rail);
+}
+
+.frame--rail-w {
+  --w-w: var(--sidebar-rail);
+}
+
+.frame__rail-label {
+  writing-mode: vertical-rl;
+  align-self: center;
+  max-height: 100%;
+  overflow: hidden;
+  padding: var(--spacing-sm) 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--type-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.frame--mode-0 .frame__col--s { order: 0; }
+.frame--mode-0 .frame__resizer--t-s { order: 1; }
+.frame--mode-0 .frame__col--t { order: 2; }
+.frame--mode-0 .frame__resizer--m-t { order: 3; }
+.frame--mode-0 .frame__col--m { order: 4; }
+.frame--mode-0 .frame__resizer--smd-m { order: 5; }
+.frame--mode-0 .frame__col--w { order: 6; }
+
+.frame--mode-1 .frame__col--s { order: 0; }
+.frame--mode-1 .frame__resizer--t-s { order: 1; }
+.frame--mode-1 .frame__col--m { order: 2; }
+.frame--mode-1 .frame__resizer--m-t { order: 3; }
+.frame--mode-1 .frame__col--t { order: 4; }
+.frame--mode-1 .frame__resizer--smd-m { order: 5; }
+.frame--mode-1 .frame__col--w { order: 6; }
+
+.frame--mode-1 {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [m] var(--w-m, 0px)
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr)
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default));
+}
+
+.frame--mode-2 .frame__col--s { order: 0; }
+.frame--mode-2 .frame__resizer--t-s { order: 1; }
+.frame--mode-2 .frame__col--w { order: 2; }
+.frame--mode-2 .frame__resizer--smd-m { order: 3; }
+.frame--mode-2 .frame__col--t { order: 4; }
+.frame--mode-2 .frame__resizer--m-t { order: 5; }
+.frame--mode-2 .frame__col--m { order: 6; }
+
+.frame--mode-2 {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default))
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr)
+    var(--border-thin)
+    [m] var(--w-m, 0px);
+}
+
+.frame--mode-3 .frame__col--s { order: 0; }
+.frame--mode-3 .frame__resizer--t-s { order: 1; }
+.frame--mode-3 .frame__col--w { order: 2; }
+.frame--mode-3 .frame__resizer--smd-m { order: 3; }
+.frame--mode-3 .frame__col--m { order: 4; }
+.frame--mode-3 .frame__resizer--m-t { order: 5; }
+.frame--mode-3 .frame__col--t { order: 6; }
+
+.frame--mode-3 {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default))
+    var(--border-thin)
+    [m] var(--w-m, 0px)
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr);
+}
+
+.frame--mode-4 .frame__col--s { order: 0; }
+.frame--mode-4 .frame__resizer--t-s { order: 1; }
+.frame--mode-4 .frame__col--t { order: 2; }
+.frame--mode-4 .frame__resizer--m-t { order: 3; }
+.frame--mode-4 .frame__col--w { order: 4; }
+.frame--mode-4 .frame__resizer--smd-m { order: 5; }
+.frame--mode-4 .frame__col--m { order: 6; }
+
+.frame--mode-4 {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr)
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default))
+    var(--border-thin)
+    [m] var(--w-m, 0px);
+}
+
+.frame--mode-5 .frame__col--s { order: 0; }
+.frame--mode-5 .frame__resizer--t-s { order: 1; }
+.frame--mode-5 .frame__col--m { order: 2; }
+.frame--mode-5 .frame__resizer--smd-m { order: 3; }
+.frame--mode-5 .frame__col--w { order: 4; }
+.frame--mode-5 .frame__resizer--m-t { order: 5; }
+.frame--mode-5 .frame__col--t { order: 6; }
+
+.frame--mode-5 {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [m] var(--w-m, 0px)
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default))
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr);
+}
+
+.frame--hide-t {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    0px
+    [t] 0px
+    var(--border-thin)
+    [m] minmax(var(--terminal-min), 1fr)
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default));
+}
+
+.frame--hide-m {
+  grid-template-columns:
+    [s] var(--w-s, var(--frame-col-s-default))
+    var(--border-thin)
+    [t] minmax(var(--terminal-min), 1fr)
+    0px
+    [m] 0px
+    var(--border-thin)
+    [w] var(--w-w, var(--frame-col-w-default));
+}
+
+html.platform-macos .frame__col--s > .bar:first-child {
+  padding-left: var(--traffic-light-offset);
+}
+
+html.platform-windows .frame__col--w > .bar:first-child {
+  padding-right: var(--window-controls-offset);
+}
+
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  height: var(--bar-height);
+}
+
+.window-controls__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--window-control-width);
+  height: var(--bar-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.window-controls__button:is(:hover, [data-twin-state="hover"]) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.window-controls__button:is(:focus-visible, [data-twin-state="focus"]) {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset-inset);
+}
+
+.window-controls__button:is(:active, [data-twin-state="active"]) {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+}
+
+.window-controls__button:is(:disabled, [data-twin-state="disabled"]) {
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.window-controls__button--close:is(:hover, [data-twin-state="hover"], :active, [data-twin-state="active"]) {
+  background: var(--tone-danger);
+  color: var(--color-text-on-accent);
+}
+
+.frame--narrow {
+  --w-s: var(--sidebar-rail);
+  --w-w: var(--sidebar-rail);
+}
+
+@media (max-width: 900px) {
+  .frame {
+    --w-s: var(--sidebar-rail);
+    --w-w: var(--sidebar-rail);
+  }
+}
+
+@container (max-width: 300px) {
+  .frame {
+    overflow-x: auto;
+  }
+}

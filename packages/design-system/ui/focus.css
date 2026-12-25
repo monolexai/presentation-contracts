@@ -1,0 +1,12 @@
+:is(.ui-button, .ui-icon-button, .icon-btn-ghost-danger, .ui-row, .ui-link,
+  .ui-menu__row, .ui-tabs__tab, .ui-segment__option, .ui-check, .ui-switch):focus-visible {
+  outline: var(--focus-ring-width) solid var(--ui-focus) !important;
+  outline-offset: var(--ui-focus-offset, var(--focus-ring-offset)) !important;
+}
+
+@media (forced-colors: active) {
+  :is(.ui-button, .ui-icon-button, .icon-btn-ghost-danger, .ui-row, .ui-link,
+    .ui-menu__row, .ui-tabs__tab, .ui-segment__option, .ui-check, .ui-switch):focus-visible {
+    outline-color: Highlight !important;
+  }
+}

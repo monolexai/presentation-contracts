@@ -1,0 +1,120 @@
+.overlay-scrollbar-track,
+.terminal-scroll-track,
+.mlx-frame-scrollbar,
+.mlx-frame-scroll-track {
+  position: absolute;
+  width: var(--ui-scrollbar-hit-width, 10px);
+  background: transparent;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-motion-fast, .12s ease);
+}
+
+.overlay-scrollbar-track.is-scrollable,
+.terminal-scroll-track.is-scrollable,
+.mlx-frame-scrollbar.is-scrollable,
+.mlx-frame-scroll-track.is-scrollable { opacity: 1; }
+
+.overlay-scrollbar-thumb,
+.terminal-scroll-thumb,
+.mlx-frame-scrollbar-thumb,
+.mlx-frame-scroll-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.overlay-scrollbar-track:not(.is-scrollable) .overlay-scrollbar-thumb,
+.terminal-scroll-track:not(.is-scrollable) .terminal-scroll-thumb,
+.mlx-frame-scrollbar:not(.is-scrollable) .mlx-frame-scrollbar-thumb,
+.mlx-frame-scroll-track:not(.is-scrollable) .mlx-frame-scroll-thumb { pointer-events: none; }
+
+.overlay-scrollbar-thumb::before,
+.terminal-scroll-thumb::before,
+.mlx-frame-scrollbar-thumb::before,
+.mlx-frame-scroll-thumb::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--scrollbar-thumb-inset, 3px);
+  width: calc(var(--scrollbar-gutter, 8px) - 2 * var(--scrollbar-thumb-inset, 3px));
+  border-radius: var(--scrollbar-gutter, 8px);
+  background: var(--ui-scrollbar-thumb, var(--color-scrollbar-thumb));
+  transition: background-color var(--ui-motion-normal, .2s ease),
+    width var(--ui-motion-fast, .12s ease), right var(--ui-motion-fast, .12s ease);
+}
+
+.overlay-scrollbar-track.is-hover .overlay-scrollbar-thumb::before,
+.terminal-scroll-track.is-hover .terminal-scroll-thumb::before,
+.mlx-frame-scrollbar.is-hover .mlx-frame-scrollbar-thumb::before,
+.mlx-frame-scroll-track.is-hover .mlx-frame-scroll-thumb::before {
+  right: var(--scrollbar-thumb-inset-hover, 2px);
+  width: calc(var(--scrollbar-gutter, 8px) - 2 * var(--scrollbar-thumb-inset-hover, 2px));
+}
+
+.overlay-scrollbar-thumb:hover::before,
+.terminal-scroll-thumb:hover::before,
+.mlx-frame-scrollbar-thumb:hover::before,
+.mlx-frame-scroll-thumb:hover::before,
+.overlay-scrollbar-track.is-dragging .overlay-scrollbar-thumb::before,
+.terminal-scroll-track.is-dragging .terminal-scroll-thumb::before,
+.mlx-frame-scrollbar.is-dragging .mlx-frame-scrollbar-thumb::before,
+.mlx-frame-scroll-track.is-dragging .mlx-frame-scroll-thumb::before {
+  right: var(--scrollbar-thumb-inset-active, 1px);
+  width: calc(var(--scrollbar-gutter, 8px) - 2 * var(--scrollbar-thumb-inset-active, 1px));
+  background: var(--ui-scrollbar-thumb-hover, var(--color-scrollbar-thumb-hover));
+}
+
+.overlay-scrollbar-track--floating { position: fixed; z-index: var(--z-scrollbar); }
+.overlay-scrollbar-track--sideways { height: var(--ui-scrollbar-hit-width, 10px); }
+
+.overlay-scrollbar-track--sideways .overlay-scrollbar-thumb {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+}
+
+.overlay-scrollbar-track--sideways .overlay-scrollbar-thumb::before {
+  top: auto;
+  right: 0;
+  bottom: var(--scrollbar-thumb-inset, 3px);
+  left: 0;
+  width: auto;
+  height: calc(var(--scrollbar-gutter, 8px) - 2 * var(--scrollbar-thumb-inset, 3px));
+  transition: background-color var(--ui-motion-normal, .2s ease),
+    height var(--ui-motion-fast, .12s ease), bottom var(--ui-motion-fast, .12s ease);
+}
+
+.overlay-scrollbar-track--sideways.is-hover .overlay-scrollbar-thumb::before {
+  right: 0;
+  bottom: var(--scrollbar-thumb-inset-hover, 2px);
+  width: auto;
+  height: calc(var(--scrollbar-gutter, 8px) - 2 * var(--scrollbar-thumb-inset-hover, 2px));
+}
+
+.overlay-scrollbar-track--sideways .overlay-scrollbar-thumb:hover::before,
+.overlay-scrollbar-track--sideways.is-dragging .overlay-scrollbar-thumb::before {
+  right: 0;
+  bottom: var(--scrollbar-thumb-inset-active, 1px);
+  width: auto;
+  height: calc(var(--scrollbar-gutter, 8px) - 2 * var(--scrollbar-thumb-inset-active, 1px));
+}
+.mlx-frame-scrollbar { right: 0; z-index: 2; }
+.mlx-frame-overlay-scroll { scrollbar-width: none; scrollbar-gutter: auto; }
+.mlx-frame-overlay-scroll::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay-scrollbar-track, .terminal-scroll-track, .mlx-frame-scrollbar, .mlx-frame-scroll-track,
+  .overlay-scrollbar-thumb::before, .terminal-scroll-thumb::before,
+  .mlx-frame-scrollbar-thumb::before, .mlx-frame-scroll-thumb::before,
+  .overlay-scrollbar-track--sideways .overlay-scrollbar-thumb::before { transition: none; }
+}

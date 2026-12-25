@@ -1,0 +1,23 @@
+{
+  "name": "design-monolex",
+  "kind": "dataset",
+  "version": "1.0.5",
+  "repo": "monolexai/presentation-contracts",
+  "owner": "@openclis",
+  "description": "The Monolex shared element language, semantic token contract and icon catalogue. Data only; fonts remain host-owned.",
+  "category": "dataset",
+  "dataset": {
+    "file": "design-monolex.tar.gz",
+    "format": "tar.gz",
+    "entrypoint": "design",
+    "data_version": "1.0.5",
+    "schema_version": "monolex.design-pack.v1",
+    "files": {
+      "design": { "path": "data/design.json", "media_type": "application/json", "role": "design" },
+      "components": { "path": "data/components.css", "media_type": "text/css", "role": "design-styles" },
+      "icons": { "path": "data/icons.svg", "media_type": "image/svg+xml", "role": "design-icons" },
+      "contract": { "path": "data/contract.json", "media_type": "application/json", "role": "design-contract" },
+      "themes": { "path": "data/themes.json", "media_type": "application/json", "role": "design-themes" }
+    }
+  }
+}

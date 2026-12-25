@@ -1,0 +1,60 @@
+.ui-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-row-gap, var(--ui-space-4));
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ui-row-height, var(--ui-control-small));
+  margin: 0;
+  padding: var(--ui-row-pad-block, 0px) var(--ui-row-inset, var(--row-inset));
+  border: 0;
+  border-radius: var(--ui-row-corner, 0px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-row--inset {
+  border-radius: var(--ui-row-corner, var(--ui-corner-select));
+  corner-shape: var(--ui-corner-shape);
+}
+
+.ui-row + .ui-row {
+  border-top: var(--ui-row-separator-width, 0px) solid var(--ui-row-separator, var(--ui-line-soft));
+}
+
+@media (hover: hover) {
+  .ui-row:hover { background: var(--ui-row-hover, var(--ui-hover)); }
+}
+
+.ui-row[aria-current="true"] {
+  background: var(--ui-row-current, var(--row-selected));
+  color: var(--ui-text);
+  font-weight: var(--ui-row-current-weight, var(--font-weight-strong));
+  box-shadow: inset var(--ui-row-indicator-width, 0px) 0 0 var(--ui-row-indicator, var(--ui-focus));
+}
+
+:focus-within > .ui-row[aria-current="true"] {
+  background: var(--ui-row-current-focus, var(--ui-row-current, var(--row-selected)));
+}
+
+.ui-row:is(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+  color: var(--ui-faint);
+  cursor: default;
+}
+
+.ui-row:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--ui-row-pressed, var(--ui-pressed));
+}
+
+@media (forced-colors: active) {
+  .ui-row[aria-current="true"]:not(:focus-visible) {
+    outline: var(--ui-line-width) solid Highlight;
+    outline-offset: calc(-1 * var(--ui-line-width));
+  }
+}

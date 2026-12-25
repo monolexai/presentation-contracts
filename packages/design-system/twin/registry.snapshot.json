@@ -1,0 +1,1096 @@
+{
+  "status": "design_snapshot",
+  "runtime_qualification": "Design data only",
+  "generated_by": "packages/design-system/scripts/build-app.mjs",
+  "node_count": 57,
+  "nodes": [
+    {
+      "address": "agent/finder",
+      "label": "Finder",
+      "sidebar": "agent",
+      "level": 1,
+      "parent": null,
+      "default": true,
+      "collapsed": false,
+      "panel": ".control-content[data-control-content=\"search\"]",
+      "sections": null,
+      "keywords": [
+        "finder",
+        "search",
+        "file explorer",
+        "files",
+        "찾기",
+        "검색"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "search"
+      ]
+    },
+    {
+      "address": "agent/finder/files",
+      "label": "Files",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/finder",
+      "default": true,
+      "collapsed": false,
+      "panel": "#finder-files-content",
+      "sections": null,
+      "keywords": [
+        "files",
+        "file tree",
+        "파일"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/finder/code",
+      "label": "Code",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/finder",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-monogram-content",
+      "sections": null,
+      "keywords": [
+        "monogram",
+        "code search",
+        "모노그램",
+        "코드 검색"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisMonogram"
+      ]
+    },
+    {
+      "address": "agent/work",
+      "label": "Work",
+      "sidebar": "agent",
+      "level": 1,
+      "parent": null,
+      "default": false,
+      "collapsed": false,
+      "panel": ".control-content[data-control-content=\"work\"]",
+      "sections": null,
+      "keywords": [
+        "work",
+        "작업"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/work/live",
+      "label": "Live",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/work",
+      "default": true,
+      "collapsed": true,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "live",
+        "now",
+        "실시간"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/work/live/sessions",
+      "label": "Sessions",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/live",
+      "default": true,
+      "collapsed": false,
+      "panel": "#work-sessions-content",
+      "sections": null,
+      "keywords": [
+        "sessions",
+        "session groups",
+        "세션",
+        "묶음"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "workSessions"
+      ]
+    },
+    {
+      "address": "agent/work/live/terminals",
+      "label": "Terminals",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/live",
+      "default": false,
+      "collapsed": false,
+      "panel": "#agents-terminal-list",
+      "sections": null,
+      "keywords": [
+        "terminals",
+        "터미널",
+        "term"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "workTerminals"
+      ]
+    },
+    {
+      "address": "agent/work/live/activity",
+      "label": "Activity",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/live",
+      "default": false,
+      "collapsed": false,
+      "panel": "#agent-onit-content",
+      "sections": null,
+      "keywords": [
+        "activity",
+        "agents",
+        "onit",
+        "에이전트",
+        "활동"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "workAgents"
+      ]
+    },
+    {
+      "address": "agent/work/live/remote",
+      "label": "Remote",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/live",
+      "default": false,
+      "collapsed": false,
+      "panel": "#agent-remote-content",
+      "sections": null,
+      "keywords": [
+        "remote",
+        "machines",
+        "원격"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "workRemote"
+      ]
+    },
+    {
+      "address": "agent/work/history",
+      "label": "History",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/work",
+      "default": false,
+      "collapsed": true,
+      "panel": "#history-pane-provider",
+      "sections": null,
+      "keywords": [
+        "history",
+        "sessions",
+        "transcript",
+        "provider sessions",
+        "히스토리",
+        "기록",
+        "세션"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "workHistory"
+      ]
+    },
+    {
+      "address": "agent/work/project",
+      "label": "Project",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/work",
+      "default": false,
+      "collapsed": true,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "project",
+        "프로젝트"
+      ],
+      "shortcuts": [
+        "a",
+        "4"
+      ],
+      "destinations": []
+    },
+    {
+      "address": "agent/work/project/project",
+      "label": "Project",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/project",
+      "default": false,
+      "collapsed": false,
+      "panel": "#agents-project",
+      "sections": null,
+      "keywords": [
+        "project info",
+        "프로젝트 정보"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "projectOverview"
+      ]
+    },
+    {
+      "address": "agent/work/project/git",
+      "label": "Git",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/project",
+      "default": true,
+      "collapsed": false,
+      "panel": "#agent-git-content",
+      "sections": null,
+      "keywords": [
+        "git",
+        "깃"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "projectGit"
+      ]
+    },
+    {
+      "address": "agent/work/advanced",
+      "label": "Advanced",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/work",
+      "default": false,
+      "collapsed": true,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "advanced",
+        "고급"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/work/advanced/advanced",
+      "label": "Advanced",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/advanced",
+      "default": true,
+      "collapsed": false,
+      "panel": "#agent-advanced-content",
+      "sections": null,
+      "keywords": [
+        "stream viewers",
+        "advanced tools"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "workAdvanced"
+      ]
+    },
+    {
+      "address": "agent/work/advanced/dashboard",
+      "label": "Dashboard",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/work/advanced",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-resonate-content",
+      "sections": null,
+      "keywords": [
+        "resonate",
+        "workflow score",
+        "workflow dashboard",
+        "상태",
+        "점수"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisDashboard"
+      ]
+    },
+    {
+      "address": "agent/wiki",
+      "label": "Wiki",
+      "sidebar": "agent",
+      "level": 1,
+      "parent": null,
+      "default": false,
+      "collapsed": false,
+      "panel": "#agent-wiki-content",
+      "sections": null,
+      "keywords": [
+        "wiki",
+        "위키",
+        "work wiki"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "projectWiki"
+      ]
+    },
+    {
+      "address": "agent/wiki/working",
+      "label": "Working",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/wiki",
+      "default": true,
+      "collapsed": false,
+      "panel": "#wiki-working-content",
+      "sections": null,
+      "keywords": [
+        "working memory",
+        "working",
+        "작업 메모리"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/wiki/accepted",
+      "label": "Accepted",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/wiki",
+      "default": false,
+      "collapsed": false,
+      "panel": "#wiki-accepted-content",
+      "sections": null,
+      "keywords": [
+        "accepted memory",
+        "accepted",
+        "승인"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting",
+      "label": "Setting",
+      "sidebar": "agent",
+      "level": 1,
+      "parent": null,
+      "default": false,
+      "collapsed": false,
+      "panel": ".control-content[data-control-content=\"setting\"]",
+      "sections": null,
+      "keywords": [
+        "setting",
+        "settings",
+        "설정"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/general",
+      "label": "General",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/setting",
+      "default": true,
+      "collapsed": false,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "general",
+        "일반"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/general/ai-models",
+      "label": "AI Models",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/general",
+      "default": true,
+      "collapsed": false,
+      "panel": "#setting-ai-models",
+      "sections": null,
+      "keywords": [
+        "ai models",
+        "ai",
+        "모델",
+        "provider"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "settingsAiModels"
+      ]
+    },
+    {
+      "address": "agent/setting/general/update",
+      "label": "Update",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/general",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-update-content",
+      "sections": null,
+      "keywords": [
+        "update",
+        "업데이트",
+        "release notes"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "settingsUpdate"
+      ]
+    },
+    {
+      "address": "agent/setting/general/plugins",
+      "label": "Plugins",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/general",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-plugins-content",
+      "sections": null,
+      "keywords": [
+        "plugins",
+        "플러그인"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "settingsPlugins"
+      ]
+    },
+    {
+      "address": "agent/setting/terminal",
+      "label": "Terminal",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/setting",
+      "default": false,
+      "collapsed": false,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "terminal settings",
+        "터미널 설정"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/terminal/shell-tools",
+      "label": "Shell",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/terminal",
+      "default": true,
+      "collapsed": false,
+      "panel": "#setting-shell-content",
+      "sections": null,
+      "keywords": [
+        "shell",
+        "tools",
+        "command path"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/terminal/renderer",
+      "label": "Renderer",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/terminal",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-cli-content",
+      "sections": null,
+      "keywords": [
+        "cli",
+        "renderer",
+        "webgl",
+        "scroll",
+        "scrollback",
+        "ime",
+        "렌더러"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/appearance",
+      "label": "Appearance",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/setting",
+      "default": false,
+      "collapsed": false,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "appearance",
+        "외관"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/appearance/theme",
+      "label": "Theme",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/appearance",
+      "default": true,
+      "collapsed": false,
+      "panel": "#setting-theme-content",
+      "sections": null,
+      "keywords": [
+        "theme",
+        "테마",
+        "color"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/appearance/fonts",
+      "label": "Fonts",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/appearance",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-fonts-content",
+      "sections": null,
+      "keywords": [
+        "fonts",
+        "font",
+        "폰트",
+        "글꼴"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/appearance/focus",
+      "label": "Focus",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/appearance",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-focus-content",
+      "sections": null,
+      "keywords": [
+        "focus",
+        "포커스",
+        "dim",
+        "sidebar width"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/appearance/chat",
+      "label": "Chat",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/appearance",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-chat-content",
+      "sections": null,
+      "keywords": [
+        "chat view",
+        "채팅",
+        "conversation style"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "settingsChat"
+      ]
+    },
+    {
+      "address": "agent/setting/tools",
+      "label": "Tools",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/setting",
+      "default": false,
+      "collapsed": false,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "tools",
+        "도구"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/tools/openclis",
+      "label": "OpenCLIs",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/tools",
+      "default": true,
+      "collapsed": false,
+      "panel": "#niia-openclis-content",
+      "sections": null,
+      "keywords": [
+        "openclis",
+        "install"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisTools"
+      ]
+    },
+    {
+      "address": "agent/setting/tools/mcp",
+      "label": "MCP",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/tools",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-mcp-content",
+      "sections": null,
+      "keywords": [
+        "mcp",
+        "connections"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisMcp"
+      ]
+    },
+    {
+      "address": "agent/setting/tools/skills",
+      "label": "Skills",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/tools",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-skills-content",
+      "sections": null,
+      "keywords": [
+        "skills",
+        "commands",
+        "스킬",
+        "slash"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/tools/ssh",
+      "label": "SSH",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/tools",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-ssh-content",
+      "sections": null,
+      "keywords": [
+        "ssh"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/tools/watcher",
+      "label": "Watcher",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/tools",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-watcher-content",
+      "sections": null,
+      "keywords": [
+        "watcher",
+        "파일감시"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisWatcher"
+      ]
+    },
+    {
+      "address": "agent/setting/tools/onit",
+      "label": "OnIt",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/tools",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-onit-content",
+      "sections": null,
+      "keywords": [
+        "onit log",
+        "onit"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisOnIt"
+      ]
+    },
+    {
+      "address": "agent/setting/advanced",
+      "label": "Advanced",
+      "sidebar": "agent",
+      "level": 2,
+      "parent": "agent/setting",
+      "default": false,
+      "collapsed": false,
+      "panel": null,
+      "sections": null,
+      "keywords": [
+        "advanced settings",
+        "고급 설정"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/advanced/editor",
+      "label": "Editor",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/advanced",
+      "default": true,
+      "collapsed": false,
+      "panel": "#setting-editor-content",
+      "sections": null,
+      "keywords": [
+        "editor",
+        "에디터",
+        "monaco",
+        "web workers",
+        "lsp",
+        "language server"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/advanced/access",
+      "label": "Access",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/advanced",
+      "default": false,
+      "collapsed": false,
+      "panel": "#setting-access",
+      "sections": null,
+      "keywords": [
+        "access",
+        "접근",
+        "file access",
+        "whitelist",
+        "blacklist",
+        "license",
+        "라이선스"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "agent/setting/advanced/control",
+      "label": "Control",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/advanced",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-monolex-cli-content",
+      "sections": null,
+      "keywords": [
+        "control",
+        "monolex cli",
+        "control socket",
+        "ai access",
+        "제어"
+      ],
+      "shortcuts": [],
+      "destinations": [
+        "openClisPolicy"
+      ]
+    },
+    {
+      "address": "agent/setting/advanced/traces",
+      "label": "Traces",
+      "sidebar": "agent",
+      "level": 3,
+      "parent": "agent/setting/advanced",
+      "default": false,
+      "collapsed": false,
+      "panel": "#history-pane-terminal",
+      "sections": null,
+      "keywords": [
+        "terminal traces",
+        "traces",
+        "pty",
+        "daemon trace",
+        "트레이스"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/file",
+      "label": "Files",
+      "sidebar": "md",
+      "level": 1,
+      "parent": null,
+      "default": true,
+      "collapsed": false,
+      "panel": ".menu-content[data-content=\"file\"]",
+      "sections": null,
+      "keywords": [
+        "files",
+        "md files",
+        "sidebar files"
+      ],
+      "shortcuts": [
+        "f",
+        "5",
+        "s"
+      ],
+      "destinations": []
+    },
+    {
+      "address": "md/file/toc",
+      "label": "TOC",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/file",
+      "default": true,
+      "collapsed": false,
+      "panel": "#toc-content",
+      "sections": null,
+      "keywords": [
+        "toc",
+        "목차",
+        "table of contents"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/file/data",
+      "label": "Data",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/file",
+      "default": false,
+      "collapsed": false,
+      "panel": "#data-content",
+      "sections": null,
+      "keywords": [
+        "data",
+        "file data",
+        "데이터"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/file/watcher",
+      "label": "Watcher",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/file",
+      "default": false,
+      "collapsed": false,
+      "panel": "[data-file-subtab=\"watcher\"]",
+      "sections": null,
+      "keywords": [
+        "watcher md",
+        "md watcher",
+        "file changes"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/file/recent",
+      "label": "Recent",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/file",
+      "default": false,
+      "collapsed": false,
+      "panel": "[data-file-subtab=\"recent\"]",
+      "sections": null,
+      "keywords": [
+        "recent",
+        "최근"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/file/onit",
+      "label": "Agents",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/file",
+      "default": false,
+      "collapsed": false,
+      "panel": "[data-file-subtab=\"onit\"]",
+      "sections": null,
+      "keywords": [
+        "agents files",
+        "onit files",
+        "worked files"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/toc",
+      "label": "Agents",
+      "sidebar": "md",
+      "level": 1,
+      "parent": null,
+      "default": false,
+      "collapsed": false,
+      "panel": ".menu-content[data-content=\"toc\"]",
+      "sections": null,
+      "keywords": [
+        "agents md",
+        "toc sidebar"
+      ],
+      "shortcuts": [
+        "t",
+        "6"
+      ],
+      "destinations": []
+    },
+    {
+      "address": "md/toc/terminal",
+      "label": "TOC",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/toc",
+      "default": true,
+      "collapsed": false,
+      "panel": "#terminal-toc-content",
+      "sections": null,
+      "keywords": [
+        "terminal toc"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/toc/niia",
+      "label": "NIIA",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/toc",
+      "default": false,
+      "collapsed": false,
+      "panel": "#niia-summary-content",
+      "sections": null,
+      "keywords": [
+        "niia toc",
+        "niia summary"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/project",
+      "label": "Prompts",
+      "sidebar": "md",
+      "level": 1,
+      "parent": null,
+      "default": false,
+      "collapsed": false,
+      "panel": ".menu-content[data-content=\"project\"]",
+      "sections": null,
+      "keywords": [
+        "prompts",
+        "프롬프트"
+      ],
+      "shortcuts": [
+        "p",
+        "7",
+        "8"
+      ],
+      "destinations": []
+    },
+    {
+      "address": "md/project/prompt",
+      "label": "Prompt",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/project",
+      "default": true,
+      "collapsed": false,
+      "panel": "[data-project-subcontent=\"prompt\"]",
+      "sections": null,
+      "keywords": [
+        "prompt ref",
+        "prompt reference"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/project/context",
+      "label": "Context",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/project",
+      "default": false,
+      "collapsed": false,
+      "panel": "[data-project-subcontent=\"context\"]",
+      "sections": null,
+      "keywords": [
+        "context",
+        "컨텍스트"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    },
+    {
+      "address": "md/project/database",
+      "label": "Database",
+      "sidebar": "md",
+      "level": 2,
+      "parent": "md/project",
+      "default": false,
+      "collapsed": false,
+      "panel": "[data-project-subcontent=\"database\"]",
+      "sections": null,
+      "keywords": [
+        "database",
+        "db",
+        "데이터베이스"
+      ],
+      "shortcuts": [],
+      "destinations": []
+    }
+  ]
+}

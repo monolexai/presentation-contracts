@@ -1,0 +1,114 @@
+.mono-zone {
+  display: grid;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-md);
+  border: 0;
+  background: var(--color-terminal-bg);
+  color: var(--color-terminal-fg);
+  font-family: var(--font-family-mono);
+  font-size: var(--terminal-font-size);
+  font-weight: var(--terminal-font-weight);
+  line-height: var(--terminal-line-height);
+}
+
+.mono-zone__sample {
+  margin: 0;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font: inherit;
+  color: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-secondary) transparent;
+}
+
+.mono-zone__prompt {
+  color: var(--color-ansi-bright-green);
+}
+
+.mono-zone__cursor {
+  background: var(--color-terminal-cursor);
+  color: var(--color-terminal-bg);
+}
+
+.mono-zone__caption {
+  font-family: var(--font-family-ui);
+  font-size: var(--type-caption);
+  color: var(--color-text-tertiary);
+}
+
+.mono-zone__ansi {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--border-thin);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mono-zone__swatch {
+  height: var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  background: var(--color-ansi-black);
+}
+
+.mono-zone__swatch[data-ansi="red"] {
+  background: var(--color-ansi-red);
+}
+
+.mono-zone__swatch[data-ansi="green"] {
+  background: var(--color-ansi-green);
+}
+
+.mono-zone__swatch[data-ansi="yellow"] {
+  background: var(--color-ansi-yellow);
+}
+
+.mono-zone__swatch[data-ansi="blue"] {
+  background: var(--color-ansi-blue);
+}
+
+.mono-zone__swatch[data-ansi="magenta"] {
+  background: var(--color-ansi-magenta);
+}
+
+.mono-zone__swatch[data-ansi="cyan"] {
+  background: var(--color-ansi-cyan);
+}
+
+.mono-zone__swatch[data-ansi="white"] {
+  background: var(--color-ansi-white);
+}
+
+.mono-zone__swatch[data-ansi="bright-black"] {
+  background: var(--color-ansi-bright-black);
+}
+
+.mono-zone__swatch[data-ansi="bright-red"] {
+  background: var(--color-ansi-bright-red);
+}
+
+.mono-zone__swatch[data-ansi="bright-green"] {
+  background: var(--color-ansi-bright-green);
+}
+
+.mono-zone__swatch[data-ansi="bright-yellow"] {
+  background: var(--color-ansi-bright-yellow);
+}
+
+.mono-zone__swatch[data-ansi="bright-blue"] {
+  background: var(--color-ansi-bright-blue);
+}
+
+.mono-zone__swatch[data-ansi="bright-magenta"] {
+  background: var(--color-ansi-bright-magenta);
+}
+
+.mono-zone__swatch[data-ansi="bright-cyan"] {
+  background: var(--color-ansi-bright-cyan);
+}
+
+.mono-zone__swatch[data-ansi="bright-white"] {
+  background: var(--color-ansi-bright-white);
+}

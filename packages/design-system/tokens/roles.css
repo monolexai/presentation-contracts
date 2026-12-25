@@ -1,0 +1,58 @@
+:root {
+  --ui-font: var(--ui-font-family, var(--font-family-ui));
+  --ui-space-unit: var(--space-unit, 4px);
+  --ui-space-1: calc(var(--ui-space-unit) * .5);
+  --ui-space-2: var(--ui-space-unit);
+  --ui-space-3: calc(var(--ui-space-unit) * 1.5);
+  --ui-space-4: calc(var(--ui-space-unit) * 2);
+  --ui-space-5: calc(var(--ui-space-unit) * 3);
+  --ui-space-6: calc(var(--ui-space-unit) * 4);
+  --ui-space-7: calc(var(--ui-space-unit) * 6);
+  --ui-line-width: var(--design-line-width, 1px);
+  --ui-focus-width: var(--design-focus-width, 2px);
+  --ui-focus-offset: var(--design-focus-offset, 2px);
+  --ui-motion-fast: var(--transition-fast);
+  --ui-motion-normal: var(--transition-normal);
+  --ui-control-small: var(--design-control-small, 24px);
+  --ui-control-touch: var(--design-control-touch, 44px);
+  --ui-icon-size: var(--icon-size);
+  --ui-icon-stroke: var(--design-icon-stroke, 1.75);
+  --ui-text: var(--color-text-primary);
+  --ui-muted: var(--color-text-secondary);
+  --ui-faint: var(--color-text-tertiary);
+  --ui-ground: var(--color-bg-primary);
+
+  --ui-mix-base: var(--core-text-anchor);
+
+  --ui-field: color-mix(in oklab, var(--color-bg-primary), var(--ui-mix-base) 6%);
+  --ui-raised: color-mix(in oklab, var(--color-bg-primary), var(--ui-mix-base) 9%);
+
+  --ui-line: color-mix(in oklab, var(--ui-mix-base) 16%, transparent);
+  --ui-line-soft: color-mix(in oklab, var(--ui-mix-base) 10%, transparent);
+  --ui-hover: color-mix(in oklab, var(--ui-mix-base) 6%, transparent);
+  --ui-pressed: color-mix(in oklab, var(--ui-mix-base) 12%, transparent);
+  --ui-select: color-mix(in oklab, var(--ui-mix-base) 9%, transparent);
+
+  --ui-focus: var(--color-accent);
+  --ui-success: var(--color-success);
+  --ui-warning: var(--color-warning);
+  --ui-danger: var(--color-danger);
+  --ui-danger-text: color-mix(in oklab, var(--color-danger) 75%, var(--color-text-primary));
+
+  --ui-corner-shape: var(--design-corner-shape, round);
+  --ui-corner-scale: var(--design-corner-scale, 1);
+  --ui-corner-select: calc(6px * var(--ui-corner-scale));
+  --ui-corner-control: calc(8px * var(--ui-corner-scale));
+  --ui-corner-inset: calc(10px * var(--ui-corner-scale));
+  --ui-corner-menu: calc(16px * var(--ui-corner-scale));
+  --ui-corner-dialog: calc(16px * var(--ui-corner-scale));
+  --ui-corner-window: calc(16px * var(--ui-corner-scale));
+  --ui-corner-panel: calc(18px * var(--ui-corner-scale));
+
+  --ui-control: var(--design-control-regular, 2rem);
+  --ui-scrollbar-thumb: var(--color-scrollbar-thumb);
+  --ui-scrollbar-thumb-hover: var(--color-scrollbar-thumb-hover);
+
+  --ui-corner-continuous: superellipse(1.37);
+  --ui-corner-continuous-scale: 1.23;
+}

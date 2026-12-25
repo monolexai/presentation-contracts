@@ -1,0 +1,7 @@
+{
+  "schema":"monolex.composer-pack.v2","renderer_abi":"native.composer.v2",
+  "id":"field","name":"Compact Field","version":"1.0.0",
+  "chrome":{"border":"none","marker":"plain","inset":1,"min_rows":1,"max_rows":8,"hints":true,
+    "top":"none","bottom":"none","lead":"caps","status_seat":"below","gap":true,
+    "fill":"theme","composer_background":"theme","workzone_separator":"off"}
+}

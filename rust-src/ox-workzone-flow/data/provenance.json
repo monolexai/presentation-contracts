@@ -1,0 +1,4 @@
+{
+  "patterns":["P10"],
+  "authority":"Host owns row data, metadata priority, selected identity, filtering, sorting, focus and session actions."
+}

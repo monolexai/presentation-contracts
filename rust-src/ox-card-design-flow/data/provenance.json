@@ -1,0 +1,5 @@
+{
+  "coverage":["execution","observation","file-change","tool","web","plan","task","turn-outcome","divider","model-change","diagnostics"],
+  "patterns":["P01","P02","P03","P04","P07","P08"],
+  "authority":"Data-only layout. The native host owns facts, source mapping, grouping, task metadata, diagnostic associations, state, theme and actions."
+}

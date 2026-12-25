@@ -1,0 +1,27 @@
+@import '../icons/dist/icons.css';
+
+.icon-xs::before,
+[data-icon].icon-xs::before { width: calc(var(--ui-icon-size, 16px) * .625); height: calc(var(--ui-icon-size, 16px) * .625); }
+.icon-sm::before,
+[data-icon].icon-sm::before { width: calc(var(--ui-icon-size, 16px) * .75); height: calc(var(--ui-icon-size, 16px) * .75); }
+.icon-lg::before,
+[data-icon].icon-lg::before { width: calc(var(--ui-icon-size, 16px) * 1.25); height: calc(var(--ui-icon-size, 16px) * 1.25); }
+.icon-xl::before,
+[data-icon].icon-xl::before { width: calc(var(--ui-icon-size, 16px) * 1.5); height: calc(var(--ui-icon-size, 16px) * 1.5); }
+
+.icon-btn-ghost-danger > span[class*="icon-"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+svg.ui-icon, svg.icon, svg.lucide, .ui-icon-button > svg { stroke-width: var(--ui-icon-stroke, 1.75); }
+svg.ui-icon--viewer { flex-shrink: 0; opacity: var(--ui-icon-viewer-opacity, .7); }
+
+svg.ui-icon--caret {
+  flex: none;
+  width: calc(var(--ui-icon-size) * .75);
+  height: calc(var(--ui-icon-size) * .75);
+}
+
+[data-ui-caret] { display: inline-flex; align-items: center; }
+.ui-button[aria-expanded="true"] > .ui-icon--caret { transform: rotate(180deg); }

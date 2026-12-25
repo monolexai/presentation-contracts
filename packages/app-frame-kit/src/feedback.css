@@ -1,0 +1,14 @@
+@layer monolex-factory-fallback, tokens, reset, base, components, pack, surface;
+@layer components {
+  .visual-feedback-editor { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-sm); min-width: 0; padding: var(--spacing-md); font-family: var(--ui-font); font-size: var(--type-meta); }
+  .visual-feedback-source,.visual-feedback-destination { --ui-caption-color: var(--ui-muted); --ui-caption-weight: var(--font-weight-normal); --ui-caption-size: var(--type-meta); white-space: normal; overflow-wrap: anywhere; }
+  .visual-feedback-status { white-space: normal; overflow-wrap: anywhere; }
+  .visual-feedback-evidence { max-height: 12rem; overflow: auto; }
+  .visual-feedback-evidence img { display: block; max-width: 100%; max-height: 12rem; object-fit: contain; }
+  .visual-feedback-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-family: var(--font-family-mono); }
+  .visual-feedback-editor label { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+  .visual-feedback-editor textarea { --ui-field-rows: 5rem; width: 100%; }
+  .visual-feedback-actions { flex-wrap: wrap; }
+  .visual-feedback-editor :is(button,textarea):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+  .visual-feedback-dialog { --ui-dialog-pad: 0px; width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; }
+}

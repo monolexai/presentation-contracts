@@ -1,0 +1,59 @@
+@layer surface {
+.vmd-box-editor {
+  min-block-size: calc(var(--ui-control-small) + var(--spacing-sm) * 2);
+}
+
+.vmd-box-editor > .vmd-box-copy-btn {
+  position: absolute;
+  inset-block-start: var(--spacing-sm);
+  inset-inline-end: var(--spacing-sm);
+  z-index: 10;
+}
+
+.vmd-code-lang {
+  --ui-caption-pad: 0 0 var(--spacing-xs-plus);
+  pointer-events: none;
+}
+
+.vmd-box-char-palette {
+  --ui-menu-pad: var(--spacing-sm);
+  position: absolute;
+  inset-inline-end: var(--spacing-sm);
+  inset-block-end: var(--spacing-sm);
+  margin-block-start: var(--spacing-xs);
+  max-inline-size: calc(100% - var(--spacing-sm) * 2);
+  max-block-size: calc(100% - var(--spacing-sm) * 2);
+  overflow: auto;
+  z-index: 10;
+}
+
+.vmd-character-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  margin-block-end: var(--spacing-2xs);
+  min-inline-size: max-content;
+}
+
+.vmd-character-label {
+  --ui-caption-pad: 0 var(--spacing-xs) 0 0;
+  --ui-caption-weight: var(--font-weight-normal);
+  flex: 0 0 7ch;
+  justify-content: flex-end;
+}
+
+.vmd-character-button {
+  --ui-button-pad-small: var(--spacing-2xs);
+  min-inline-size: var(--ui-control-small);
+  font-family: var(--font-family-mono);
+}
+
+.vmd-box-palette-hints {
+  margin-block-start: var(--spacing-xs-plus);
+  padding-block-start: var(--spacing-xs-plus);
+  border-block-start: var(--ui-line-width) solid var(--ui-line);
+  color: var(--ui-muted);
+  font-size: var(--type-caption);
+  line-height: var(--line-body);
+}
+}

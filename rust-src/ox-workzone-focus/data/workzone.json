@@ -1,0 +1,36 @@
+{
+  "schema": "monolex.workzone-pack.v1",
+  "id": "monolex.focus",
+  "version": "1.0.0",
+  "name": "Focus",
+  "rendererVersion": 1,
+  "defaultMode": "browser",
+  "layouts": {
+    "compact": {
+      "preferredHeightPercent": 25,
+      "minBodyRows": 5,
+      "maxRows": 6,
+      "minWidth": 0,
+      "categories": false,
+      "categoryWidth": 18,
+      "categoryMinWidth": 88,
+      "showDescriptions": false,
+      "maxVisibleColumns": 0,
+      "columnGap": 1,
+      "horizontalPadding": 0
+    },
+    "browser": {
+      "preferredHeightPercent": 64,
+      "minBodyRows": 6,
+      "maxRows": 40,
+      "minWidth": 72,
+      "categories": true,
+      "categoryWidth": 18,
+      "categoryMinWidth": 88,
+      "showDescriptions": true,
+      "maxVisibleColumns": 2,
+      "columnGap": 3,
+      "horizontalPadding": 2
+    }
+  }
+}

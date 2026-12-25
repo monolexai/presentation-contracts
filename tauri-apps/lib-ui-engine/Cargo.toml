@@ -1,0 +1,13 @@
+[package]
+repository = "https://github.com/monolexai/presentation-contracts"
+name = "lib-ui-engine"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "The serve-app-v1 process loop a UI package engine runs on (stdin/stdout JSON lines)"
+
+[dependencies]
+lib-ui-package = { path = "../lib-ui-package", features = ["v2"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time"] }

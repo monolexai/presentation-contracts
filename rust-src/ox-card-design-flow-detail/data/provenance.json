@@ -1,0 +1,5 @@
+{
+  "coverage":["task","file-change"],
+  "patterns":["P05","P06"],
+  "authority":"Uses native-body-v3. The host owns original ranges, usage observations, diagnostic associations and parent disclosure."
+}

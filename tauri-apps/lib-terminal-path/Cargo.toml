@@ -1,0 +1,16 @@
+[package]
+repository = "https://github.com/monolexai/presentation-contracts"
+publish = false
+name = "lib-terminal-path"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+description = "Resolve a filesystem path from wrapped terminal rows (soft wrap + neighbor lines)"
+
+[[bin]]
+name = "monotty-path"
+path = "src/bin/monotty-path.rs"
+
+[dependencies]
+lib-atomic-renderer = { path = "../lib-atomic-renderer" }
+serde = { workspace = true, features = ["derive"] }

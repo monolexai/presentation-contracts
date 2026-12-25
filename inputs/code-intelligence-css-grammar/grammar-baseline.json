@@ -1,0 +1,182 @@
+{
+  "packages/session-chat-app/src/fragments.css": {
+    "shadow": 1,
+    "left_accent": 0,
+    "card": 5,
+    "kicker": 1,
+    "pill": 2,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "packages/session-chat-app/src/live.css": {
+    "shadow": 1,
+    "left_accent": 0,
+    "card": 3,
+    "kicker": 2,
+    "pill": 0,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/agent-sidebar.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 3,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 5,
+    "scrollbar_pseudo": 0,
+    "hex_color": 3
+  },
+  "src/styles/chat-view-settings.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 3,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/dialog.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 1
+  },
+  "src/styles/file-tree.css": {
+    "shadow": 1,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 1,
+    "scrollbar_pseudo": 0,
+    "hex_color": 3
+  },
+  "src/styles/gitignore-editor.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 2,
+    "scrollbar_pseudo": 0,
+    "hex_color": 1
+  },
+  "src/styles/header.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 4,
+    "scrollbar_pseudo": 0,
+    "hex_color": 4
+  },
+  "src/styles/main.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 2,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 1,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/md-sidebar-styles.css": {
+    "shadow": 1,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 2,
+    "scrollbar_pseudo": 0,
+    "hex_color": 1
+  },
+  "src/styles/md-viewer-header.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 1,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/prompt.css": {
+    "shadow": 1,
+    "left_accent": 0,
+    "card": 1,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 4,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/syntax-highlight.css": {
+    "shadow": 1,
+    "left_accent": 1,
+    "card": 1,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 2,
+    "scrollbar_pseudo": 0,
+    "hex_color": 4
+  },
+  "src/styles/terminal-window-mode.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 1,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/terminal.css": {
+    "shadow": 1,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/theme-controls.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 0,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 1,
+    "scrollbar_pseudo": 0,
+    "hex_color": 9
+  },
+  "src/styles/web-viewer.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 1,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  },
+  "src/styles/work-popup.css": {
+    "shadow": 0,
+    "left_accent": 0,
+    "card": 1,
+    "kicker": 0,
+    "pill": 0,
+    "px_font_le11": 0,
+    "scrollbar_pseudo": 0,
+    "hex_color": 0
+  }
+}

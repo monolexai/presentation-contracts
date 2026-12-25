@@ -1,0 +1,12 @@
+[package]
+repository = "https://github.com/monolexai/presentation-contracts"
+publish = false
+name = "lib-tui-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Shared XtermCell to ANSI renderer for monotty, 02 and ox-tui"
+
+[dependencies]
+lib-terminal-io = { path = "../lib-terminal-io" }
+lib-atomic-renderer = { path = "../lib-atomic-renderer" }

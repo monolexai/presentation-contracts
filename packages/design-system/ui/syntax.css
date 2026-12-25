@@ -1,0 +1,43 @@
+:is(.hljs-keyword, .hljs-literal, .hljs-template-tag,
+    .mlx-chat-tok-keyword, .mlx-chat-tok-literal, .mlx-chat-tok-template-tag) {
+  color: var(--syntax-keyword);
+  font-weight: var(--font-weight-strong);
+}
+
+:is(.hljs-string, .hljs-symbol, .mlx-chat-tok-string, .mlx-chat-tok-symbol) { color: var(--syntax-string); }
+:is(.hljs-regexp, .mlx-chat-tok-regexp) { color: var(--syntax-regexp); }
+:is(.hljs-char.escape_, .mlx-chat-tok-char.mlx-chat-tok-escape_) { color: var(--syntax-escape); }
+:is(.hljs-number, .mlx-chat-tok-number) { color: var(--syntax-number); }
+
+:is(.hljs-comment, .hljs-quote, .hljs-code, .hljs-formula,
+    .mlx-chat-tok-comment, .mlx-chat-tok-quote) {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+:is(.hljs-title, .mlx-chat-tok-title) { color: var(--syntax-function); }
+:is(.hljs-type, .mlx-chat-tok-type) { color: var(--syntax-type); }
+:is(.hljs-built_in, .mlx-chat-tok-built_in) { color: var(--syntax-builtin); }
+
+:is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-selector-attr,
+    .mlx-chat-tok-attr, .mlx-chat-tok-attribute, .mlx-chat-tok-property) {
+  color: var(--syntax-attribute);
+}
+
+:is(.hljs-variable, .hljs-template-variable, .hljs-selector-class, .hljs-selector-id,
+    .mlx-chat-tok-variable, .mlx-chat-tok-template-variable) {
+  color: var(--syntax-variable);
+}
+
+:is(.hljs-meta, .hljs-doctag, .mlx-chat-tok-meta, .mlx-chat-tok-doctag) { color: var(--syntax-meta); }
+.hljs-meta .hljs-keyword { color: var(--syntax-keyword); }
+.hljs-meta .hljs-string { color: var(--syntax-string); }
+
+:is(.hljs-tag, .hljs-name, .hljs-selector-tag, .hljs-selector-pseudo,
+    .mlx-chat-tok-tag, .mlx-chat-tok-name, .mlx-chat-tok-selector-tag) {
+  color: var(--syntax-tag);
+}
+
+:is(.hljs-operator, .mlx-chat-tok-operator) { color: var(--syntax-operator); }
+:is(.hljs-punctuation, .mlx-chat-tok-punctuation) { color: var(--syntax-delimiter); }
+:is(.hljs-params, .mlx-chat-tok-params) { color: inherit; }

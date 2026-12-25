@@ -1,0 +1,7 @@
+{
+  "name":"ox-composer-claude","kind":"dataset","version":"1.0.0","repo":"monolexai/presentation-contracts",
+  "description":"Data-only full rules, right status chip and chevron composer.","category":"dataset",
+  "dataset":{"file":"ox-composer-claude.tar.gz","format":"tar.gz","entrypoint":"composer-design",
+    "data_version":"1.0.0","schema_version":"monolex.composer-pack.v2",
+    "files":{"composer-design":{"path":"data/design.json","media_type":"application/json","role":"composer-design"}}}
+}

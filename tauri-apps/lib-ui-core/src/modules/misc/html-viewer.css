@@ -1,0 +1,32 @@
+@layer monolex-factory-fallback, tokens, reset, base, components, pack, surface;
+@layer surface {
+.code-file-viewer.html-file-viewer {
+  min-width: 0;
+}
+
+.code-file-viewer.html-file-viewer .file-header {
+  height: auto;
+  min-height: 45px;
+}
+
+.code-file-viewer.html-file-viewer .file-actions {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.code-file-viewer.html-file-viewer .file-actions .html-viewer-separator {
+  display: none;
+}
+
+.code-file-viewer.html-file-viewer .file-actions .zoom-level-label,
+.code-file-viewer.html-file-viewer .file-actions .security-level-label {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.html-viewer-error { margin: var(--spacing-lg); }
+.html-viewer-error > button { margin-top: var(--spacing-sm); }
+}

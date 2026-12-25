@@ -1,0 +1,53 @@
+{
+  "schema": "monolex.presentation-fixtures.v1",
+  "cases": [
+    {
+      "name": "zero-rank-and-physical-index-survive",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"runtimeColors":{"dsh":{"background":{"ansi":0},"foreground":"auto"}}},"navigation":{"new":{"ranks":{"runtime:dsh":0}}}},
+      "rank": 0,
+      "background": {"ansi":0},
+      "foreground": {"ansi":231},
+      "diagnostic": "unmeasuredContrast"
+    },
+    {
+      "name": "auto-ink-on-literal-white-is-measurable",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"runtimeColors":{"dsh":{"background":"#ffffff","foreground":"auto"}}}},
+      "background": "#ffffff",
+      "foreground": "#000000"
+    },
+    {
+      "name": "portable-unknown-runtime-does-not-create-an-offer",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"runtimeColors":{"future-agent":{"background":"#aabbcc"}}},"navigation":{"new":{"ranks":{"runtime:future-agent":0}}}},
+      "diagnostic": "dormantPreference"
+    },
+    {
+      "name": "semantic-reference-resolves-after-layering",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"roles":{"ui.accent":"#88c0d0","state.complete":{"ref":"ui.accent"}}}},
+      "role": "state.complete",
+      "value": "#88c0d0"
+    },
+    {
+      "name": "terminal-is-an-explicit-color",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"roles":{"ui.accent":"terminal"}}},
+      "role": "ui.accent",
+      "value": "terminal"
+    },
+    {
+      "name": "null-resets-to-the-selected-base",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"roles":{"ui.accent":null}}},
+      "role": "ui.accent",
+      "value": "#112233",
+      "reset": true
+    },
+    {
+      "name": "malformed-rgb-is-rejected",
+      "document": {"schema":"monolex.presentation.v1","appearance":{"roles":{"ui.accent":"#123"}}},
+      "error": "invalidValue"
+    },
+    {
+      "name": "future-version-is-retained-as-unsupported",
+      "document": {"schema":"monolex.presentation.v2","futureField":true},
+      "error": "unsupportedVersion"
+    }
+  ]
+}

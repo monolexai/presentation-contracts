@@ -1,0 +1,28 @@
+{
+  "schema": "monolex.card-design-pack.v2",
+  "id": "robin-quiet",
+  "name": "Quiet",
+  "version": "1.1.0",
+  "renderer_abi": "native.card-output.v2",
+  "requires": ["mapped-source-v1", "native-body-v2"],
+  "marks": "quiet",
+  "recipes": {
+    "execution": {
+      "options":{"state_words":"except-success","metadata_separator":"dot","notice":"line","narrow":"wrap","body_connector":"elbow"},
+      "layouts": {
+        "regular": [
+          {"kind":"fields","slots":[{"slot":"state"},{"slot":"verb"},{"slot":"subject"}]},
+          {"kind":"fields","slots":[{"slot":"completeness"}]},
+          {"kind":"body","primitive":"execution-output","inset":2},
+          {"kind":"fields","slots":[{"slot":"exit-code","emphasis":"secondary"},{"slot":"duration","emphasis":"tertiary"}]}
+        ],
+        "narrow": [
+          {"kind":"fields","slots":[{"slot":"state"},{"slot":"verb"},{"slot":"subject"}]},
+          {"kind":"fields","slots":[{"slot":"completeness"}]},
+          {"kind":"body","primitive":"execution-output","inset":2},
+          {"kind":"fields","slots":[{"slot":"exit-code","emphasis":"secondary"},{"slot":"duration","emphasis":"tertiary"}]}
+        ]
+      }
+    }
+  }
+}

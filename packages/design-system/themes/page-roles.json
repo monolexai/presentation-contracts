@@ -1,0 +1,423 @@
+{
+  "schema": "monolex.page-roles.v1",
+  "themes": {
+    "monolex-black": {
+      "accent": {
+        "lightness": 70
+      },
+      "tones": {
+        "success": "#80b048",
+        "warning": "#c79600",
+        "danger": "#ea7770",
+        "info": "#32a8ee"
+      }
+    },
+    "monolex-blue": {
+      "accent": {
+        "lightness": 65
+      },
+      "tones": {
+        "success": "#79a643",
+        "warning": "#bc8d00",
+        "danger": "#dd7069",
+        "info": "#2e9fe0"
+      }
+    },
+    "monolex-cacio-e-pepe": {
+      "accent": {
+        "lightness": 41
+      },
+      "tones": {
+        "success": "#4d6b29",
+        "warning": "#7a5b00",
+        "danger": "#914743",
+        "info": "#1b6793"
+      }
+    },
+    "monolex-city-night": {
+      "accent": {
+        "lightness": 68
+      },
+      "tones": {
+        "success": "#7ba945",
+        "warning": "#bf9000",
+        "danger": "#e1726c",
+        "info": "#2fa2e5"
+      }
+    },
+    "monolex-darknight": {
+      "accent": {
+        "lightness": 57
+      },
+      "tones": {
+        "success": "#7aa744",
+        "warning": "#be8e00",
+        "danger": "#df716a",
+        "info": "#2fa0e3"
+      }
+    },
+    "monolex-daylight": {
+      "accent": {
+        "lightness": 38
+      },
+      "tones": {
+        "success": "#445f23",
+        "warning": "#6d5000",
+        "danger": "#813f3b",
+        "info": "#175b83"
+      }
+    },
+    "monolex-forest": {
+      "accent": {
+        "lightness": 57
+      },
+      "tones": {
+        "success": "#7dab46",
+        "warning": "#c19100",
+        "danger": "#e3746d",
+        "info": "#30a4e7"
+      }
+    },
+    "monolex-gold": {
+      "accent": {
+        "lightness": 42
+      },
+      "tones": {
+        "success": "#3d561f",
+        "warning": "#624800",
+        "danger": "#753835",
+        "info": "#145277"
+      }
+    },
+    "monolex-midnight": {
+      "accent": {
+        "lightness": 55
+      },
+      "tones": {
+        "success": "#76a242",
+        "warning": "#b88a00",
+        "danger": "#d96e67",
+        "info": "#2d9bdc"
+      }
+    },
+    "monolex-night": {
+      "accent": {
+        "lightness": 57
+      },
+      "tones": {
+        "success": "#7ba945",
+        "warning": "#bf9000",
+        "danger": "#e1726c",
+        "info": "#2fa2e5"
+      }
+    },
+    "monolex-orange": {
+      "accent": {
+        "lightness": 65
+      },
+      "tones": {
+        "success": "#79a643",
+        "warning": "#bc8d00",
+        "danger": "#dd7069",
+        "info": "#2e9fe0"
+      }
+    },
+    "monolex-rainy-forest": {
+      "accent": {
+        "lightness": 56
+      },
+      "tones": {
+        "success": "#75a041",
+        "warning": "#b68900",
+        "danger": "#d66c66",
+        "info": "#2d9ada"
+      }
+    },
+    "monolex-sage": {
+      "accent": {
+        "lightness": 36
+      },
+      "tones": {
+        "success": "#445f23",
+        "warning": "#6d5000",
+        "danger": "#813f3b",
+        "info": "#175b83"
+      }
+    },
+    "monolex-silver": {
+      "accent": {
+        "lightness": 38
+      },
+      "tones": {
+        "success": "#344a1a",
+        "warning": "#553e00",
+        "danger": "#66302d",
+        "info": "#104767"
+      }
+    },
+    "monolex-space": {
+      "accent": {
+        "lightness": 66
+      },
+      "tones": {
+        "success": "#87b84c",
+        "warning": "#d19d00",
+        "danger": "#f57d76",
+        "info": "#35b1f9"
+      }
+    },
+    "monolex-starry-night": {
+      "accent": {
+        "lightness": 62
+      },
+      "tones": {
+        "success": "#749f40",
+        "warning": "#b48700",
+        "danger": "#d46b65",
+        "info": "#2c98d8"
+      }
+    },
+    "monolex-white": {
+      "accent": {
+        "lightness": 41
+      },
+      "tones": {
+        "success": "#51702b",
+        "warning": "#805f00",
+        "danger": "#974a46",
+        "info": "#1c6b99"
+      }
+    },
+    "dracula": {
+      "accent": {
+        "color": "#ff90cd"
+      },
+      "tones": {
+        "success": "#50fa7b",
+        "warning": "#f1fa8c",
+        "danger": "#ff968f",
+        "info": "#d6acff"
+      }
+    },
+    "rose-pine": {
+      "accent": {
+        "color": "#ebbcba"
+      },
+      "tones": {
+        "success": "#8aa570",
+        "warning": "#f6c177",
+        "danger": "#f07497",
+        "info": "#9ccfd8"
+      }
+    },
+    "rose-pine-moon": {
+      "accent": {
+        "color": "#ea9a97"
+      },
+      "tones": {
+        "success": "#93b273",
+        "warning": "#f6c177",
+        "danger": "#fe80a3",
+        "info": "#9ccfd8"
+      }
+    },
+    "rose-pine-dawn": {
+      "accent": {
+        "color": "#266881"
+      },
+      "tones": {
+        "success": "#516838",
+        "warning": "#885500",
+        "danger": "#95475f",
+        "info": "#296973"
+      }
+    },
+    "catppuccin-mocha": {
+      "accent": {
+        "color": "#89b4fa"
+      },
+      "tones": {
+        "success": "#a6e3a1",
+        "warning": "#f9e2af",
+        "danger": "#f38ba8",
+        "info": "#89b4fa"
+      }
+    },
+    "catppuccin-macchiato": {
+      "accent": {
+        "color": "#8aadf4"
+      },
+      "tones": {
+        "success": "#a6da95",
+        "warning": "#eed49f",
+        "danger": "#f68f9e",
+        "info": "#8aadf4"
+      }
+    },
+    "catppuccin-frappe": {
+      "accent": {
+        "color": "#9bbaff"
+      },
+      "tones": {
+        "success": "#a6d189",
+        "warning": "#e5c890",
+        "danger": "#ffa3a3",
+        "info": "#9bbaff"
+      }
+    },
+    "catppuccin-latte": {
+      "accent": {
+        "color": "#0450de"
+      },
+      "tones": {
+        "success": "#1b6e00",
+        "warning": "#875200",
+        "danger": "#bd0030",
+        "info": "#0450de"
+      }
+    },
+    "nord": {
+      "accent": {
+        "color": "#8dc5d5"
+      },
+      "tones": {
+        "success": "#a9c492",
+        "warning": "#ebcb8b",
+        "danger": "#ffa4aa",
+        "info": "#9ebfe0"
+      }
+    },
+    "gruvbox-dark": {
+      "accent": {
+        "color": "#e1a230"
+      },
+      "tones": {
+        "success": "#b8bb26",
+        "warning": "#fabd2f",
+        "danger": "#ff8e7f",
+        "info": "#78b8bb"
+      }
+    },
+    "gruvbox-light": {
+      "accent": {
+        "color": "#046577"
+      },
+      "tones": {
+        "success": "#605f00",
+        "warning": "#7b5400",
+        "danger": "#9d0006",
+        "info": "#226568"
+      }
+    },
+    "solarized-dark": {
+      "accent": {
+        "color": "#3dafa6"
+      },
+      "tones": {
+        "success": "#94a924",
+        "warning": "#c59824",
+        "danger": "#ff7367",
+        "info": "#46a6ef"
+      }
+    },
+    "solarized-light": {
+      "accent": {
+        "color": "#0068a5"
+      },
+      "tones": {
+        "success": "#5c6a00",
+        "warning": "#7f5f00",
+        "danger": "#c6131a",
+        "info": "#0068a5"
+      }
+    },
+    "tokyo-night": {
+      "accent": {
+        "color": "#7aa2f7"
+      },
+      "tones": {
+        "success": "#9ece6a",
+        "warning": "#e0af68",
+        "danger": "#f7768e",
+        "info": "#7aa2f7"
+      }
+    },
+    "tokyo-night-storm": {
+      "accent": {
+        "color": "#7da5fa"
+      },
+      "tones": {
+        "success": "#73daca",
+        "warning": "#e0af68",
+        "danger": "#ff7f96",
+        "info": "#7da5fa"
+      }
+    },
+    "tokyo-night-light": {
+      "accent": {
+        "color": "#2555a5"
+      },
+      "tones": {
+        "success": "#2f5f58",
+        "warning": "#794c00",
+        "danger": "#89404e",
+        "info": "#2555a5"
+      }
+    },
+    "one-dark": {
+      "accent": {
+        "color": "#63b1f1"
+      },
+      "tones": {
+        "success": "#98c379",
+        "warning": "#e5c07b",
+        "danger": "#fe878e",
+        "info": "#63b1f1"
+      }
+    },
+    "monokai": {
+      "accent": {
+        "color": "#66d9ef"
+      },
+      "tones": {
+        "success": "#a6e22e",
+        "warning": "#e6db74",
+        "danger": "#ff8ca4",
+        "info": "#58beff"
+      }
+    },
+    "kanagawa": {
+      "accent": {
+        "color": "#84a2df"
+      },
+      "tones": {
+        "success": "#98bb6c",
+        "warning": "#c0a36e",
+        "danger": "#ff7a77",
+        "info": "#7fb4ca"
+      }
+    },
+    "everforest-dark": {
+      "accent": {
+        "color": "#a7c080"
+      },
+      "tones": {
+        "success": "#a7c080",
+        "warning": "#dbbc7f",
+        "danger": "#ff9e9f",
+        "info": "#87c3bb"
+      }
+    },
+    "everforest-light": {
+      "accent": {
+        "color": "#006996"
+      },
+      "tones": {
+        "success": "#5c6a00",
+        "warning": "#825c00",
+        "danger": "#c41b26",
+        "info": "#006996"
+      }
+    }
+  }
+}

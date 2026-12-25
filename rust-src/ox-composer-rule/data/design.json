@@ -1,0 +1,7 @@
+{
+  "schema":"monolex.composer-pack.v2","renderer_abi":"native.composer.v2",
+  "id":"rule","name":"Top Rule Dock","version":"1.0.0",
+  "chrome":{"border":"none","marker":"plain","inset":0,"min_rows":1,"max_rows":8,"hints":true,
+    "top":"rule-chip","bottom":"none","lead":"chevron","status_seat":"split","gap":true,
+    "fill":"none","composer_background":"none","workzone_separator":"off"}
+}

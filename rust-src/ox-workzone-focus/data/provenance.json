@@ -1,0 +1,5 @@
+{
+  "source": "Workzone layout contract v1",
+  "coverage": ["compact chooser", "browser chooser"],
+  "authority": "Descriptive authoring provenance only. Package identity and integrity come from verified OpenCLIs metadata. No executable actions or provider configuration."
+}

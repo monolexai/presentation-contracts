@@ -1,0 +1,34 @@
+[package]
+repository = "https://github.com/monolexai/presentation-contracts"
+publish = false
+name = "lib-tray-popup"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Tray-anchored popover infrastructure for Tauri 2 apps — multi-monitor positioning, focus-blur grace handler, click toggle, live tray title text"
+
+[dependencies]
+tauri = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSEnumerator",
+    "NSString",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSResponder",
+    "NSWindow",
+    "NSPanel",
+    "NSColor",
+    "NSButton",
+    "NSControl",
+    "NSView",
+    "NSGraphics",
+    "NSApplication",
+    "NSEvent",
+    "NSStatusBarButton",
+] }

@@ -1,0 +1,51 @@
+.ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--ui-dialog-inset, var(--ui-space-6));
+  background: var(--overlay-backdrop);
+}
+
+.ui-dialog {
+  box-sizing: border-box;
+  width: min(var(--ui-dialog-width, var(--dialog-sm)), 100%);
+  max-width: 100%;
+  padding: var(--ui-dialog-pad, var(--ui-space-7));
+  border: var(--ui-line-width) solid var(--ui-line);
+  border-radius: var(--ui-corner-dialog);
+  corner-shape: var(--ui-corner-shape);
+  background: var(--ui-raised);
+  box-shadow: var(--shadow-modal);
+  color: var(--ui-text);
+  font-family: var(--font-family-ui);
+}
+
+.ui-dialog__title {
+  margin: 0;
+  font-size: var(--ui-dialog-title-size, var(--type-section));
+  font-weight: var(--font-weight-strong);
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ui-dialog__message {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+
+.ui-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ui-dialog-actions-gap, var(--ui-space-4));
+}
+
+.ui-dialog__actions > [data-side="start"] + :not([data-side="start"]) {
+  margin-inline-start: auto;
+}

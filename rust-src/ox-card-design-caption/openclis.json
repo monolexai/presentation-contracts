@@ -1,0 +1,27 @@
+{
+  "name": "ox-card-design-caption",
+  "kind": "dataset",
+  "version": "1.1.0",
+  "repo": "monolexai/presentation-contracts",
+  "description": "Reviewed Caption native output card recipe study; data, not executable code.",
+  "category": "dataset",
+  "dataset": {
+    "file": "ox-card-design-caption.tar.gz",
+    "format": "tar.gz",
+    "entrypoint": "card-design",
+    "data_version": "1.1.0",
+    "schema_version": "monolex.card-design-pack.v2",
+    "files": {
+      "card-design": {
+        "path": "data/design.json",
+        "media_type": "application/json",
+        "role": "card-design"
+      },
+      "provenance": {
+        "path": "data/provenance.json",
+        "media_type": "application/json",
+        "role": "provenance"
+      }
+    }
+  }
+}

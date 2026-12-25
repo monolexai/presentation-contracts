@@ -1,0 +1,21 @@
+{
+  "name": "@monolex/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Token contract, component system and HTML twin for the Monolex app surfaces.",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "check": "node scripts/check.mjs",
+    "build:app": "node scripts/build-app.mjs",
+    "build:themes": "node scripts/build-themes.mjs",
+    "check:themes": "node scripts/build-themes.mjs --check",
+    "typecheck:presentation": "tsc --project presentation/tsconfig.json"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "ox-workzone-focus",
+  "kind": "dataset",
+  "version": "1.0.0",
+  "repo": "monolexai/presentation-contracts",
+  "description": "Focus Workzone layout: a restrained compact chooser and readable two-column browser.",
+  "category": "dataset",
+  "dataset": {
+    "file": "ox-workzone-focus.tar.gz",
+    "format": "tar.gz",
+    "entrypoint": "workzone",
+    "data_version": "1.0.0",
+    "schema_version": "monolex.workzone-pack.v1",
+    "files": {
+      "workzone": {
+        "path": "data/workzone.json",
+        "media_type": "application/json",
+        "role": "workzone"
+      },
+      "provenance": {
+        "path": "data/provenance.json",
+        "media_type": "application/json",
+        "role": "provenance"
+      }
+    }
+  }
+}

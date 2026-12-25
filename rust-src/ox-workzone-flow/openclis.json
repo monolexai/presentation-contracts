@@ -1,0 +1,10 @@
+{
+  "name":"ox-workzone-flow","kind":"dataset","version":"1.0.0","repo":"monolexai/presentation-contracts",
+  "description":"Flow Workzone: compact chooser with one metadata column and a two-column browser.","category":"dataset",
+  "dataset":{"file":"ox-workzone-flow.tar.gz","format":"tar.gz","entrypoint":"workzone",
+    "data_version":"1.0.0","schema_version":"monolex.workzone-pack.v1",
+    "files":{
+      "workzone":{"path":"data/workzone.json","media_type":"application/json","role":"workzone"},
+      "provenance":{"path":"data/provenance.json","media_type":"application/json","role":"provenance"}
+    }}
+}

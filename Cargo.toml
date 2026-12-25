@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+exclude = [
+    "tauri-apps/vendor/glib-0.18.5",
+    "tauri-apps/vendor/tauri-plugin-updater-2.14.0",
+    "tauri-apps/vendor/winit-0.30.13",
+    "tauri-apps/vendor/alacritty_terminal-0.25.1",
+    "tauri-apps/vendor/vte-0.15.0",
+    "tauri-apps/vendor/openssl-src-300.5.9+3.5.9",
+]
+members = [
+    "tauri-apps/lib-atomic-renderer",
+    "tauri-apps/lib-keybinding",
+    "tauri-apps/lib-monotty",
+    "tauri-apps/lib-package-reconciler",
+    "tauri-apps/lib-presentation-store",
+    "tauri-apps/lib-presentation",
+    "tauri-apps/lib-terminal-path",
+    "tauri-apps/lib-terminal-io",
+    "tauri-apps/lib-theme",
+    "tauri-apps/lib-tray-popup",
+    "tauri-apps/lib-tui-render",
+    "tauri-apps/lib-ui-engine",
+    "tauri-apps/lib-ui-package",
+    "tauri-apps/lib-vte-pump",
+]
+
+[workspace.package]
+version = "0.1.0"
+authors = ["Monolex Team"]
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+alacritty_terminal = "0.25.1"
+dirs = "5"
+lib-theme = { path = "tauri-apps/lib-theme" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri = { version = "2", features = ["tray-icon"] }
+tokio = { version = "1", features = ["full"] }
+
+[patch.crates-io]
+glib = { path = "tauri-apps/vendor/glib-0.18.5" }
+tauri-plugin-updater = { path = "tauri-apps/vendor/tauri-plugin-updater-2.14.0" }
+winit = { path = "tauri-apps/vendor/winit-0.30.13" }
+alacritty_terminal = { path = "tauri-apps/vendor/alacritty_terminal-0.25.1" }
+vte = { path = "tauri-apps/vendor/vte-0.15.0" }
+openssl-src = { path = "tauri-apps/vendor/openssl-src-300.5.9+3.5.9" }

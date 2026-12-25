@@ -1,0 +1,9 @@
+{
+  "name":"ox-card-design-robin","kind":"dataset","version":"1.0.0",
+  "repo":"monolexai/presentation-contracts","description":"Robin native card recipes with explicit outcomes and preserved source fields.",
+  "category":"dataset",
+  "dataset":{"file":"ox-card-design-robin.tar.gz","format":"tar.gz","entrypoint":"card-design",
+    "data_version":"1.0.0","schema_version":"monolex.card-design-pack.v2",
+    "files":{"card-design":{"path":"data/design.json","media_type":"application/json","role":"card-design"},
+      "provenance":{"path":"data/provenance.json","media_type":"application/json","role":"provenance"}}}
+}

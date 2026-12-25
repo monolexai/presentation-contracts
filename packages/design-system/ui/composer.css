@@ -1,0 +1,88 @@
+.ui-composer {
+  box-sizing: border-box;
+  border: var(--ui-line-width) solid var(--ui-composer-line, var(--ui-line));
+  border-radius: var(--ui-corner-panel);
+  corner-shape: var(--ui-corner-shape);
+  background: var(--presentation-composer-background, var(--ui-composer-ground, var(--ui-field)));
+  box-shadow: var(--ui-composer-shadow, none);
+}
+
+.ui-composer:focus-within {
+  border-color: var(--ui-composer-line-active, color-mix(in oklab, var(--ui-text) 34%, transparent));
+}
+
+.ui-composer__field {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--ui-composer-pad, var(--ui-space-5) var(--ui-space-6) var(--ui-space-2));
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ui-text);
+  font-family: var(--ui-composer-face, var(--font-family-chat));
+  font-size: var(--ui-composer-size, var(--prompt-font-size, var(--type-body)));
+  line-height: var(--ui-composer-leading, 1.6);
+  resize: none;
+}
+
+.ui-composer__field::placeholder {
+  color: var(--ui-faint);
+  font: inherit;
+  font-weight: normal;
+  opacity: 1;
+}
+
+.ui-composer__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--ui-composer-tools-pad, var(--ui-space-2) var(--ui-space-4) var(--ui-space-4) var(--ui-space-6));
+}
+
+.ui-composer__send {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--ui-composer-send-hit, calc(var(--ui-space-unit) * 9));
+  height: var(--ui-composer-send-hit, calc(var(--ui-space-unit) * 9));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-faint);
+  cursor: pointer;
+}
+
+.ui-composer__send::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--ui-composer-send-hit, calc(var(--ui-space-unit) * 9)) - var(--ui-composer-send-ring, calc(var(--ui-space-unit) * 8))) / 2);
+  z-index: -1;
+  border: var(--ui-line-width) solid var(--ui-line);
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+}
+
+.ui-composer:has(.ui-composer__field:not(:placeholder-shown)) .ui-composer__send:not(:disabled) {
+  color: var(--ui-ground);
+}
+
+.ui-composer:has(.ui-composer__field:not(:placeholder-shown)) .ui-composer__send:not(:disabled)::before {
+  border-color: transparent;
+  background: var(--ui-text);
+}
+
+.ui-composer__send:disabled { cursor: default; }
+
+@media (hover: hover) {
+  .ui-composer__send:not(:disabled):hover::before { background: var(--ui-hover); }
+  .ui-composer:has(.ui-composer__field:not(:placeholder-shown)) .ui-composer__send:not(:disabled):hover::before {
+    background: color-mix(in oklab, var(--ui-text) 88%, var(--ui-ground));
+  }
+}
