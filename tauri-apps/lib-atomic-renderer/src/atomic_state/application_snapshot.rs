@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use alacritty_terminal::grid::Dimensions;
-use alacritty_terminal::index::{Column, Line, Point};
+use alacritty_terminal::grid::{Dimensions, Row};
+use alacritty_terminal::index::Line;
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
 use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
@@ -177,6 +177,17 @@ pub enum SourceCursorShape {
     Hidden,
 }
 
+impl SourceCursorShape {
+    pub(super) fn number(self) -> u8 {
+        match self {
+            Self::Block | Self::Hidden => 0,
+            Self::Underline => 1,
+            Self::Beam => 2,
+            Self::HollowBlock => 3,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SourceCursor {
     pub generation: CursorGeneration,
@@ -251,54 +262,146 @@ impl Default for SourceParserCapabilities {
     }
 }
 
-const BLOCK_ROWS: usize = 128;
+const BLOCK_ROWS: usize = 32;
 
-#[derive(Debug)]
-struct HistoryRow {
-    template: Arc<SourceLine>,
-    text: Option<Box<str>>,
+const WIDE: char = '\u{1}';
+const EDGE: char = '\u{2}';
+
+#[derive(Debug, PartialEq, Eq)]
+struct StyleRun {
+    cells: u16,
+    style: SourceCell,
 }
 
-impl HistoryRow {
-    fn with_same_style(&self, term: &Term<PtyWriteCapture>, line_index: i32) -> Option<Self> {
-        let grid = term.grid();
-        let previous = &grid[Line(line_index - 1)][..];
-        let current = &grid[Line(line_index)][..];
-        let mut text = String::with_capacity(current.len());
-        for (cell, prior) in current.iter().zip(previous) {
-            if cell.flags != prior.flags || cell.fg != prior.fg || cell.bg != prior.bg || cell.extra != prior.extra {
-                return None;
+#[derive(Debug, PartialEq, Eq)]
+struct RowStyle {
+    runs: Box<[StyleRun]>,
+    wraps_to_next: bool,
+    prompt: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct PackedRow {
+    text: Box<str>,
+    style: Arc<RowStyle>,
+}
+
+fn same_look(a: &SourceCell, b: &SourceCell) -> bool {
+    a.fg == b.fg && a.bg == b.bg && a.attributes == b.attributes
+        && a.underline_style == b.underline_style && a.underline_color == b.underline_color
+        && a.zero_width == b.zero_width && a.hyperlink == b.hyperlink
+}
+
+impl PackedRow {
+    fn of(row: &Row<Cell>, previous: Option<&Self>,
+        hyperlink_pool: &mut HashMap<(String, String), Arc<SourceHyperlink>>) -> Self {
+        let halves = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER;
+        let kind_at = |column: usize| row.stored().get(column).map(|cell| source_column_kind(cell.flags));
+        let mut text = String::with_capacity(row.len());
+        let mut runs: Vec<StyleRun> = Vec::with_capacity(4);
+        let mut prompt = false;
+        let mut before: Option<&Cell> = None;
+        for (column, cell) in row.stored().iter().enumerate() {
+            prompt |= marks_prompt(cell);
+            let unchanged = before.is_some_and(|before| {
+                cell.flags - halves == before.flags - halves && cell.fg == before.fg
+                    && cell.bg == before.bg && cell.extra == before.extra
+            });
+            before = Some(cell);
+            let (base, column_kind) = match source_column_kind(cell.flags) {
+                SourceColumnKind::Narrow => (cell.c, SourceColumnKind::Narrow),
+                SourceColumnKind::WideLead if kind_at(column + 1) == Some(SourceColumnKind::WideContinuation)
+                    && row.stored()[column + 1].c == ' ' => (cell.c, SourceColumnKind::Narrow),
+                SourceColumnKind::WideContinuation if cell.c == ' ' && column > 0
+                    && kind_at(column - 1) == Some(SourceColumnKind::WideLead) => (WIDE, SourceColumnKind::Narrow),
+                SourceColumnKind::LeadingWideSpacer if cell.c == ' ' => (EDGE, SourceColumnKind::Narrow),
+                kind => (cell.c, kind),
+            };
+            text.push(base);
+            match runs.last_mut() {
+                Some(run) if run.style.column_kind == column_kind
+                    && (unchanged || same_look(&run.style, &source_cell(cell, hyperlink_pool))) => run.cells += 1,
+                _ => runs.push(StyleRun {
+                    cells: 1,
+                    style: SourceCell { base: ' ', column_kind, ..source_cell(cell, hyperlink_pool) },
+                }),
             }
-            text.push(cell.c);
         }
-        Some(Self { template: Arc::clone(&self.template), text: Some(text.into_boxed_str()) })
+        let omitted = row.len() - row.stored().len();
+        if let Some((run, last)) = runs.last_mut().zip(row.last()).filter(|_| omitted > 0) {
+            run.cells += omitted as u16;
+            if last.c != ' ' {
+                text.extend(std::iter::repeat_n(last.c, omitted));
+            }
+        }
+        let wraps_to_next = row.last().is_some_and(|cell| cell.flags.contains(Flags::WRAPLINE));
+        let style = RowStyle { runs: runs.into(), wraps_to_next, prompt };
+        text.truncate(text.trim_end_matches(' ').len());
+        Self {
+            text: text.into_boxed_str(),
+            style: match previous {
+                Some(row) if *row.style == style => Arc::clone(&row.style),
+                _ => Arc::new(style),
+            },
+        }
+    }
+
+    fn cells(&self) -> impl Iterator<Item = SourceCell> + '_ {
+        let mut text = self.text.chars().chain(std::iter::repeat(' ')).peekable();
+        self.style.runs.iter()
+            .flat_map(|run| std::iter::repeat_n(&run.style, usize::from(run.cells)))
+            .map(move |style| {
+                let base = text.next().unwrap_or(' ');
+                let (base, column_kind) = match base {
+                    WIDE => (' ', SourceColumnKind::WideContinuation),
+                    EDGE => (' ', SourceColumnKind::LeadingWideSpacer),
+                    base if text.peek() == Some(&WIDE) => (base, SourceColumnKind::WideLead),
+                    base => (base, style.column_kind),
+                };
+                SourceCell { base, column_kind, ..style.clone() }
+            })
+    }
+
+    fn columns_until_repeated(&self) -> usize {
+        let columns = self.style.runs.iter().map(|run| usize::from(run.cells)).sum();
+        match self.style.runs.last() {
+            Some(run) if !run.style.attributes.inverse => {
+                (self.text.chars().count() + 1).max(columns + 1 - usize::from(run.cells)).min(columns)
+            }
+            _ => columns,
+        }
     }
 
     fn expand(&self) -> Arc<SourceLine> {
-        let Some(text) = &self.text else {
-            return Arc::clone(&self.template);
-        };
-        let cells = self.template.cells.iter().zip(text.chars())
-            .map(|(cell, base)| SourceCell { base, ..cell.clone() })
-            .collect();
         Arc::new(SourceLine {
-            cells,
-            wraps_to_next: self.template.wraps_to_next,
-            prompt: self.template.prompt,
+            cells: self.cells().collect(),
+            wraps_to_next: self.style.wraps_to_next,
+            prompt: self.style.prompt,
         })
     }
+
+    fn matches(&self, line: &SourceLine) -> bool {
+        self.style.wraps_to_next == line.wraps_to_next && self.style.prompt == line.prompt
+            && self.cells().eq(line.cells.iter().cloned())
+    }
+}
+
+#[derive(Debug)]
+struct LiveRow {
+    row: PackedRow,
+    line: OnceLock<Arc<SourceLine>>,
 }
 
 #[derive(Debug)]
 enum LineBlock {
-    Live(Arc<[Arc<SourceLine>]>),
-    History(Arc<[HistoryRow]>, OnceLock<Box<[Arc<SourceLine>]>>),
+    Live(Arc<[Arc<LiveRow>]>),
+    History(Arc<[PackedRow]>, OnceLock<Box<[Arc<SourceLine>]>>),
 }
 
 impl Clone for LineBlock {
     fn clone(&self) -> Self {
         match self {
-            Self::Live(lines) => Self::Live(Arc::clone(lines)),
+            Self::Live(rows) => Self::Live(Arc::clone(rows)),
             Self::History(rows, _) => Self::History(Arc::clone(rows), OnceLock::new()),
         }
     }
@@ -312,20 +415,6 @@ impl LineBlock {
             _ => false,
         }
     }
-
-    fn lines(&self) -> &[Arc<SourceLine>] {
-        match self {
-            Self::Live(lines) => lines,
-            Self::History(rows, cache) => cache.get_or_init(|| rows.iter().map(HistoryRow::expand).collect()),
-        }
-    }
-}
-
-fn same_style(a: &SourceLine, b: &SourceLine) -> bool {
-    a.prompt == b.prompt && a.wraps_to_next == b.wraps_to_next &&
-        a.cells.iter().zip(b.cells.iter()).all(|(left, right)| {
-            left == right || left == &SourceCell { base: left.base, ..right.clone() }
-        })
 }
 
 #[derive(Debug, Clone)]
@@ -333,6 +422,7 @@ pub struct SnapshotLines {
     blocks: Vec<LineBlock>,
     start: usize,
     len: usize,
+    goes_on: bool,
 }
 
 impl SnapshotLines {
@@ -352,67 +442,69 @@ impl SnapshotLines {
         (0..self.len).map(|index| &self[index])
     }
 
-    pub(super) fn live_row(&self, index: usize) -> Option<&Arc<SourceLine>> {
+    fn live_row(&self, index: usize) -> Option<&Arc<LiveRow>> {
         let at = self.start + index;
         match self.blocks.get(at / BLOCK_ROWS)? {
-            LineBlock::Live(lines) => lines.get(at % BLOCK_ROWS),
+            LineBlock::Live(rows) => rows.get(at % BLOCK_ROWS),
             LineBlock::History(..) => None,
         }
     }
 
-    pub fn is_wrapped(&self, index: usize) -> bool {
-        index > 0 && self.template(index - 1).wraps_to_next
-    }
-
-    pub fn matches_row(&self, index: usize, previous: &Arc<SourceLine>) -> bool {
-        let at = self.start + index;
-        let row = match &self.blocks[at / BLOCK_ROWS] {
-            LineBlock::Live(lines) => &lines[at % BLOCK_ROWS],
-            LineBlock::History(rows, _) => {
-                let row = &rows[at % BLOCK_ROWS];
-                if let Some(text) = &row.text {
-                    return text.chars().eq(previous.cells.iter().map(|cell| cell.base))
-                        && same_style(&row.template, previous);
-                }
-                &row.template
-            }
-        };
-        Arc::ptr_eq(row, previous) || row == previous
-    }
-
-    pub fn is_prompt(&self, index: usize) -> bool {
-        self.template(index).prompt
-    }
-
-    pub fn append_row_text(&self, index: usize, text: &mut String) {
-        let at = self.start + index;
-        let line = match &self.blocks[at / BLOCK_ROWS] {
-            LineBlock::Live(lines) => &lines[at % BLOCK_ROWS],
-            LineBlock::History(rows, _) => {
-                let row = &rows[at % BLOCK_ROWS];
-                if let Some(bases) = &row.text {
-                    row.template.append_text(text, bases.chars());
-                    return;
-                }
-                &row.template
-            }
-        };
-        line.append_text(text, line.cells.iter().map(|cell| cell.base));
-    }
-
-    pub fn read_row(&self, index: usize) -> Arc<SourceLine> {
+    fn packed(&self, index: usize) -> &PackedRow {
         let at = self.start + index;
         match &self.blocks[at / BLOCK_ROWS] {
-            LineBlock::Live(lines) => Arc::clone(&lines[at % BLOCK_ROWS]),
-            LineBlock::History(rows, _) => rows[at % BLOCK_ROWS].expand(),
+            LineBlock::Live(rows) => &rows[at % BLOCK_ROWS].row,
+            LineBlock::History(rows, _) => &rows[at % BLOCK_ROWS],
         }
     }
 
-    pub(super) fn template(&self, index: usize) -> &SourceLine {
-        let at = self.start + index;
-        match &self.blocks[at / BLOCK_ROWS] {
-            LineBlock::Live(lines) => &lines[at % BLOCK_ROWS],
-            LineBlock::History(rows, _) => &rows[at % BLOCK_ROWS].template,
+    pub(super) fn same_row(&self, index: usize, old: &Self, at: usize) -> bool {
+        at < old.len && self.packed(index) == old.packed(at)
+    }
+
+    pub fn is_wrapped(&self, index: usize) -> bool {
+        if index == 0 { self.goes_on } else { self.packed(index - 1).style.wraps_to_next }
+    }
+
+    pub fn matches_row(&self, index: usize, previous: &Arc<SourceLine>) -> bool {
+        self.live_row(index).and_then(|row| row.line.get()).is_some_and(|line| Arc::ptr_eq(line, previous))
+            || self.packed(index).matches(previous)
+    }
+
+    pub fn is_prompt(&self, index: usize) -> bool {
+        self.packed(index).style.prompt
+    }
+
+    pub(super) fn has_links(&self, index: usize) -> bool {
+        self.packed(index).style.runs.iter().any(|run| run.style.hyperlink.is_some())
+    }
+
+    pub(super) fn has_inverse(&self, index: usize) -> bool {
+        self.packed(index).style.runs.iter().any(|run| run.style.attributes.inverse)
+    }
+
+    pub(super) fn held_bytes(&self, index: usize) -> usize {
+        let row = self.packed(index);
+        row.text.len() + size_of_val(&*row.style.runs)
+    }
+
+    pub fn append_row_text(&self, index: usize, text: &mut String) {
+        self.packed(index).cells().for_each(|cell| cell.append_text(text));
+    }
+
+    pub(super) fn cells(&self, index: usize) -> Vec<SourceCell> {
+        self.packed(index).cells().collect()
+    }
+
+    pub(super) fn cells_until_repeated(&self, index: usize) -> Vec<SourceCell> {
+        let row = self.packed(index);
+        row.cells().take(row.columns_until_repeated()).collect()
+    }
+
+    pub fn read_row(&self, index: usize) -> Arc<SourceLine> {
+        match self.live_row(index) {
+            Some(_) => Arc::clone(&self[index]),
+            None => self.packed(index).expand(),
         }
     }
 
@@ -422,6 +514,7 @@ impl SnapshotLines {
             blocks: self.blocks[first / BLOCK_ROWS..].to_vec(),
             start: first % BLOCK_ROWS,
             len: self.len - row,
+            goes_on: self.is_wrapped(row),
         }
     }
 
@@ -441,13 +534,21 @@ impl std::ops::Index<usize> for SnapshotLines {
 
     fn index(&self, index: usize) -> &Self::Output {
         let at = self.start + index;
-        &self.blocks[at / BLOCK_ROWS].lines()[at % BLOCK_ROWS]
+        match &self.blocks[at / BLOCK_ROWS] {
+            LineBlock::Live(rows) => {
+                let LiveRow { row, line } = &*rows[at % BLOCK_ROWS];
+                line.get_or_init(|| row.expand())
+            }
+            LineBlock::History(rows, lines) => {
+                &lines.get_or_init(|| rows.iter().map(PackedRow::expand).collect())[at % BLOCK_ROWS]
+            }
+        }
     }
 }
 
 impl PartialEq for SnapshotLines {
     fn eq(&self, other: &Self) -> bool {
-        self.len == other.len && self.iter().eq(other.iter())
+        self.len == other.len && self.goes_on == other.goes_on && (0..self.len).all(|index| self.same_row(index, other, index))
     }
 }
 
@@ -470,8 +571,6 @@ pub struct ApplicationSnapshot {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct SnapshotReuseStats {
-    pub reused_rows: usize,
-    pub allocated_rows: usize,
     pub shifted_by: Option<usize>,
     pub full_fallback: bool,
 }
@@ -487,10 +586,24 @@ pub(super) fn capture_snapshot(
     cursor_generation: CursorGeneration,
     palette_generation: PaletteGeneration,
 ) -> SnapshotCapture {
+    capture_rows(term, previous, cursor_generation, palette_generation, term.grid().history_size())
+}
+
+#[cfg(feature = "exact-cut")]
+pub(super) fn capture_viewport(term: &Term<PtyWriteCapture>) -> ApplicationSnapshot {
+    capture_rows(term, None, CursorGeneration::ZERO, PaletteGeneration::ZERO, 0).snapshot
+}
+
+fn capture_rows(
+    term: &Term<PtyWriteCapture>,
+    previous: Option<&ApplicationSnapshot>,
+    cursor_generation: CursorGeneration,
+    palette_generation: PaletteGeneration,
+    history_size: usize,
+) -> SnapshotCapture {
     let grid = term.grid();
     let columns = grid.columns();
     let viewport_rows = grid.screen_lines();
-    let history_size = grid.history_size();
     let display_offset = grid.display_offset().min(history_size);
     let screen = if term.mode().contains(TermMode::ALT_SCREEN) {
         SourceScreen::Alternate
@@ -546,45 +659,36 @@ pub(super) fn capture_snapshot(
             start = first % BLOCK_ROWS;
         }
     }
-    let mut reused_rows = blocks.len() * BLOCK_ROWS - start;
+    let held = blocks.len() * BLOCK_ROWS - start;
     let history_blocks = (start + history_size) / BLOCK_ROWS;
-    let mut history = Vec::<HistoryRow>::new();
-    let mut lines = Vec::with_capacity(BLOCK_ROWS.min(total - reused_rows));
-    for buffer_index in reused_rows..total {
+    let mut history = Vec::<PackedRow>::new();
+    let mut lines = Vec::with_capacity(BLOCK_ROWS.min(total - held));
+    for buffer_index in held..total {
         let line_index = buffer_index_to_line_index(buffer_index, history_size);
+        if blocks.len() < history_blocks {
+            history.push(PackedRow::of(&grid[Line(line_index)], history.last(), &mut hyperlink_pool));
+            if history.len() == BLOCK_ROWS {
+                blocks.push(LineBlock::History(std::mem::take(&mut history).into(), OnceLock::new()));
+            }
+            continue;
+        }
         let is_history = buffer_index < history_size;
         let reuse_index = if is_history {
             buffer_index.saturating_add(shift)
         } else {
             buffer_index
         };
-        let candidate = base.and_then(|old| old.lines.get(reuse_index));
-        let reusable = match candidate {
-            Some(old_line) if is_history && reuse_index < proven_prefix => {
-                Some(old_line)
+        let candidate = base.and_then(|old| old.lines.live_row(reuse_index));
+        let proven = candidate.filter(|_| is_history && reuse_index < proven_prefix);
+        let line = proven.cloned().unwrap_or_else(|| {
+            let near = candidate.or(lines.last()).map(|near| &near.row);
+            let row = PackedRow::of(&grid[Line(line_index)], near, &mut hyperlink_pool);
+            match candidate {
+                Some(old) if old.row == row => Arc::clone(old),
+                _ => Arc::new(LiveRow { row, line: OnceLock::new() }),
             }
-            Some(old_line) if source_line_matches(term, line_index, columns, old_line) => {
-                Some(old_line)
-            }
-            _ => None,
-        };
-        if reusable.is_some() {
-            reused_rows += 1;
-        }
-        let mut source_line = || {
-            reusable.cloned().unwrap_or_else(|| {
-                Arc::new(extract_source_line(term, line_index, columns, &mut hyperlink_pool))
-            })
-        };
-        if blocks.len() < history_blocks {
-            let shared = history.last().and_then(|row| row.with_same_style(term, line_index));
-            history.push(shared.unwrap_or_else(|| HistoryRow { template: source_line(), text: None }));
-            if history.len() == BLOCK_ROWS {
-                blocks.push(LineBlock::History(std::mem::take(&mut history).into(), OnceLock::new()));
-            }
-            continue;
-        }
-        lines.push(source_line());
+        });
+        lines.push(line);
         if lines.len() == BLOCK_ROWS || buffer_index + 1 == total {
             let next = Vec::with_capacity(BLOCK_ROWS.min(total - buffer_index - 1));
             let block = std::mem::replace(&mut lines, next);
@@ -592,7 +696,6 @@ pub(super) fn capture_snapshot(
         }
     }
 
-    let allocated_rows = total - reused_rows;
     let cursor_style = term.cursor_style();
     let cursor = SourceCursor {
         generation: cursor_generation,
@@ -620,7 +723,7 @@ pub(super) fn capture_snapshot(
             viewport,
             history_evicted_total,
             scrolled_into_history_total: grid.scrolled_into_history_total(),
-            lines: SnapshotLines { blocks, start, len: total },
+            lines: SnapshotLines { blocks, start, len: total, goes_on: false },
             cursor,
             modes: SourceModes {
                 bits: term.mode().bits() as u32,
@@ -633,38 +736,9 @@ pub(super) fn capture_snapshot(
             capabilities: SourceParserCapabilities::default(),
         },
         stats: SnapshotReuseStats {
-            reused_rows,
-            allocated_rows,
             shifted_by,
             full_fallback,
         },
-    }
-}
-
-fn extract_source_line(
-    term: &Term<PtyWriteCapture>,
-    line_index: i32,
-    columns: usize,
-    hyperlink_pool: &mut HashMap<(String, String), Arc<SourceHyperlink>>,
-) -> SourceLine {
-    let grid = term.grid();
-    let mut cells = Vec::with_capacity(columns);
-    let mut prompt = false;
-    for column in 0..columns {
-        let cell = &grid[Point::new(Line(line_index), Column(column))];
-        prompt |= marks_prompt(cell);
-        cells.push(source_cell(cell, hyperlink_pool));
-    }
-
-    let wraps_to_next = columns > 0
-        && grid[Point::new(Line(line_index), Column(columns - 1))]
-            .flags
-            .contains(Flags::WRAPLINE);
-
-    SourceLine {
-        cells: cells.into(),
-        wraps_to_next,
-        prompt,
     }
 }
 
@@ -676,60 +750,6 @@ fn marks_prompt(cell: &Cell) -> bool {
 #[cfg(not(feature = "terminal-signals"))]
 fn marks_prompt(_cell: &Cell) -> bool {
     false
-}
-
-fn source_line_matches(
-    term: &Term<PtyWriteCapture>,
-    line_index: i32,
-    columns: usize,
-    source: &SourceLine,
-) -> bool {
-    if source.cells.len() != columns {
-        return false;
-    }
-    let grid = term.grid();
-    let wraps_to_next = columns > 0
-        && grid[Point::new(Line(line_index), Column(columns - 1))]
-            .flags
-            .contains(Flags::WRAPLINE);
-    if source.wraps_to_next != wraps_to_next {
-        return false;
-    }
-    let prompt =
-        (0..columns).any(|column| marks_prompt(&grid[Point::new(Line(line_index), Column(column))]));
-    if source.prompt != prompt {
-        return false;
-    }
-
-    source.cells.iter().enumerate().all(|(column, expected)| {
-        let cell = &grid[Point::new(Line(line_index), Column(column))];
-        cell.c == expected.base && source_style_matches(cell, expected)
-    })
-}
-
-fn source_style_matches(cell: &Cell, source: &SourceCell) -> bool {
-    if source.column_kind != source_column_kind(cell.flags)
-        || source.fg != source_color(cell.fg)
-        || source.bg != source_color(cell.bg)
-        || source.attributes != source_attributes(cell.flags)
-        || source.underline_style != source_underline_style(cell.flags)
-        || source.underline_color != cell.underline_color().map(source_color)
-    {
-        return false;
-    }
-
-    let zero_width = cell.zerowidth().filter(|value| !value.is_empty());
-    if source.zero_width.as_deref() != zero_width {
-        return false;
-    }
-
-    match (cell.hyperlink(), source.hyperlink.as_deref()) {
-        (None, None) => true,
-        (Some(actual), Some(expected)) => {
-            actual.id() == expected.id.as_ref() && actual.uri() == expected.uri.as_ref()
-        }
-        _ => false,
-    }
 }
 
 fn source_cell(

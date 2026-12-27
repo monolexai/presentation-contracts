@@ -1,7 +1,6 @@
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::{Color as AlacrittyColor, NamedColor};
 use serde::{Deserialize, Serialize};
-use unicode_width::UnicodeWidthChar;
 
 use lru::LruCache;
 use std::cell::RefCell;
@@ -67,7 +66,7 @@ pub enum CellColorPipeline {
 }
 
 pub fn create_truecolor_cache() -> RefCell<LruCache<u32, u32>> {
-    RefCell::new(LruCache::new(
+    RefCell::new(LruCache::sparse(
         NonZeroUsize::new(TRUECOLOR_CACHE_CAPACITY).unwrap(),
     ))
 }
@@ -173,7 +172,7 @@ impl XtermCell {
         } else if flags.contains(Flags::WIDE_CHAR) {
             2u32
         } else {
-            cell.c.width().unwrap_or(1) as u32
+            1u32
         };
 
         let combined = cell.zerowidth().and_then(|zw| {
@@ -219,6 +218,7 @@ impl XtermCell {
         let mut fg_color = Self::convert_color_themed_cached(&cell.fg, color_cache, truecolor_lru);
 
         let dim_precomputed = if pipeline == CellColorPipeline::Themed && flags.contains(Flags::DIM)
+            && !matches!(cell.fg, AlacrittyColor::Spec(_))
         {
             if let Some(c) = color_cache {
                 fg_color = Self::apply_dim_fg(&cell.fg, fg_color, c, truecolor_lru);
@@ -282,7 +282,7 @@ impl XtermCell {
         let width = match cell.column_kind {
             SourceColumnKind::WideContinuation | SourceColumnKind::LeadingWideSpacer => 0,
             SourceColumnKind::WideLead => 2,
-            SourceColumnKind::Narrow => cell.base.width().unwrap_or(1) as u32,
+            SourceColumnKind::Narrow => 1,
         };
         let combined = cell
             .zero_width
@@ -316,7 +316,8 @@ impl XtermCell {
         let mut fg_color =
             Self::convert_source_color_cached(cell.fg, palette, color_cache, truecolor_lru);
         let dim_precomputed =
-            pipeline == CellColorPipeline::Themed && cell.attributes.dim && color_cache.is_some();
+            pipeline == CellColorPipeline::Themed && cell.attributes.dim && color_cache.is_some()
+                && !matches!(Self::resolve_source_palette_color(cell.fg, palette), SourceColor::Rgb(_));
         if dim_precomputed {
             fg_color = Self::apply_dim_source_fg(
                 cell.fg,
@@ -928,6 +929,8 @@ pub struct GridUpdate {
     pub terminal_mode: u16,
     #[serde(default)]
     pub keyboard_flags: u8,
+    #[serde(default)]
+    pub cursor_shape: u8,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<LineLink>,
 }
@@ -950,6 +953,8 @@ pub mod binary {
     pub const VERSION: u8 = 1;
     pub const GUI_V2_VERSION: u8 = 2;
     pub const GUI_V3_VERSION: u8 = 3;
+    pub const LINE_WRAPPED: u8 = 1;
+    pub const LINE_GOES_ON: u8 = 2;
 }
 
 impl XtermCell {
@@ -994,14 +999,19 @@ impl GridUpdate {
             + self.estimate_extended_size();
 
         let mut buf = vec![0u8; size];
-        let mut offset = 0;
+        let offset = self.write_header(&mut buf, 0, cell_count);
+        self.write_payload(&mut buf, offset, false);
+        buf
+    }
 
-        offset = self.write_header(&mut buf, offset, cell_count);
-
+    fn write_payload(&self, buf: &mut Vec<u8>, mut offset: usize, short_lines_go_on: bool) {
         for line in &self.lines {
             buf[offset..offset + 4].copy_from_slice(&line.index.to_le_bytes());
             buf[offset + 4..offset + 6].copy_from_slice(&(line.cells.len() as u16).to_le_bytes());
-            buf[offset + 6] = if line.is_wrapped { 1 } else { 0 };
+            buf[offset + 6] = if line.is_wrapped { binary::LINE_WRAPPED } else { 0 };
+            if short_lines_go_on && line.cells.len() < usize::from(self.total_cols) {
+                buf[offset + 6] |= binary::LINE_GOES_ON;
+            }
             buf[offset + 7] = if line.cells.iter().any(|c| c.has_extended()) {
                 1
             } else {
@@ -1017,14 +1027,12 @@ impl GridUpdate {
             }
         }
 
-        offset = self.write_extended_data(&mut buf, offset);
+        offset = self.write_extended_data(buf, offset);
 
         buf.truncate(offset);
 
         let padding = (4 - (buf.len() % 4)) % 4;
         buf.extend(std::iter::repeat(0).take(padding));
-
-        buf
     }
 
     pub fn to_gui_binary_v2(&self, commit_id: u64, delivery_id: u64) -> Vec<u8> {
@@ -1044,9 +1052,40 @@ impl GridUpdate {
         delivery_id: u64,
         base: Option<(u64, u64, u64)>,
     ) -> Vec<u8> {
-        let v1 = self.to_binary();
-        let mut v3 = Vec::with_capacity(v1.len() + 48);
-        v3.extend_from_slice(&v1[..binary::HEADER_SIZE]);
+        self.gui_binary_v3(commit_id, delivery_id, base, false)
+    }
+
+    pub fn to_gui_binary_v3_with_short_history(
+        &self,
+        commit_id: u64,
+        delivery_id: u64,
+        base: Option<(u64, u64, u64)>,
+    ) -> Vec<u8> {
+        self.gui_binary_v3(commit_id, delivery_id, base, true)
+    }
+
+    fn gui_binary_v3(
+        &self,
+        commit_id: u64,
+        delivery_id: u64,
+        base: Option<(u64, u64, u64)>,
+        short_lines_go_on: bool,
+    ) -> Vec<u8> {
+        let cell_count = self.lines.iter().map(|l| l.cells.len()).sum();
+        let size = binary::GUI_V3_HEADER_SIZE + self.lines.len() * binary::LINE_HEADER_SIZE
+            + cell_count * binary::CELL_SIZE + self.estimate_extended_size();
+        let mut v3 = self.gui_v3_header(commit_id, delivery_id, base, cell_count, size);
+        let start = v3.len();
+        v3.resize(size, 0);
+        self.write_payload(&mut v3, start, short_lines_go_on);
+        v3
+    }
+
+    pub fn gui_v3_header(&self, commit_id: u64, delivery_id: u64,
+        base: Option<(u64, u64, u64)>, cell_count: usize, size: usize) -> Vec<u8> {
+        let mut v3 = Vec::with_capacity(size);
+        v3.resize(binary::HEADER_SIZE, 0);
+        self.write_header(&mut v3, 0, cell_count);
         v3[4] = binary::GUI_V3_VERSION;
         v3.extend_from_slice(&commit_id.to_le_bytes());
         v3.extend_from_slice(&delivery_id.to_le_bytes());
@@ -1059,8 +1098,8 @@ impl GridUpdate {
             v3.extend_from_slice(&[0; 24]);
             v3.push(0);
         }
-        v3.extend_from_slice(&[0; 7]);
-        v3.extend_from_slice(&v1[binary::HEADER_SIZE..]);
+        v3.extend_from_slice(&[0; 6]);
+        v3.push(self.keyboard_flags >> 7 | self.cursor_shape << 1);
         v3
     }
 
@@ -1151,7 +1190,7 @@ impl GridUpdate {
         buf[offset..offset + 2].copy_from_slice(&self.scroll_delta.to_le_bytes());
         offset += 2;
 
-        buf[offset] = self.keyboard_flags;
+        buf[offset] = self.keyboard_flags & 0x1f;
         offset += 1;
 
         offset

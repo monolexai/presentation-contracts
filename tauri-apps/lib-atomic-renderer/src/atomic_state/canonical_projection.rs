@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::application_snapshot::{ApplicationSnapshot, SourceColumnKind, SourceLine};
+use super::application_snapshot::{ApplicationSnapshot, SourceCell, SourceColumnKind, SourceLine};
 use super::commit_envelope::{
     ApplicationDamage, CommitEnvelope, CommitId, CursorGeneration, GeometryGeneration,
     PaletteGeneration, ScreenGeneration, SourceGeneration, SourceHistoryDamage,
@@ -93,26 +93,30 @@ pub struct SurfaceExtractReceipt {
     pub content: Option<String>,
 }
 
-impl SourceLine {
-    pub(super) fn append_text(&self, text: &mut String, bases: impl Iterator<Item = char>) {
-        text.reserve(self.cells.len());
-        for (cell, base) in self.cells.iter().zip(bases) {
-            if matches!(cell.column_kind, SourceColumnKind::WideContinuation | SourceColumnKind::LeadingWideSpacer) {
-                continue;
-            }
-            if base != '\0' {
-                text.push(base);
-            }
-            if let Some(zero_width) = &cell.zero_width {
-                text.extend(zero_width.iter().copied());
-            }
+impl SourceCell {
+    pub(super) fn append_text(&self, text: &mut String) {
+        if matches!(self.column_kind, SourceColumnKind::WideContinuation | SourceColumnKind::LeadingWideSpacer) {
+            return;
         }
+        if self.base != '\0' {
+            text.push(self.base);
+        }
+        if let Some(zero_width) = &self.zero_width {
+            text.extend(zero_width.iter().copied());
+        }
+    }
+}
+
+impl SourceLine {
+    pub(super) fn append_text(&self, text: &mut String) {
+        text.reserve(self.cells.len());
+        self.cells.iter().for_each(|cell| cell.append_text(text));
     }
 }
 
 pub fn source_line_text(line: &SourceLine) -> String {
     let mut text = String::new();
-    line.append_text(&mut text, line.cells.iter().map(|cell| cell.base));
+    line.append_text(&mut text);
     text.truncate(text.trim_end().len());
     text
 }

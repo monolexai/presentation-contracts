@@ -1,6 +1,5 @@
 use std::cmp::max;
 use std::mem;
-use std::mem::MaybeUninit;
 use std::ops::{Index, IndexMut};
 
 #[cfg(feature = "serde")]
@@ -10,7 +9,7 @@ use super::Row;
 use crate::index::Line;
 
 /// Maximum number of buffered lines outside of the grid for performance optimization.
-const MAX_CACHE_SIZE: usize = 1_000;
+const MAX_CACHE_SIZE: usize = 100;
 
 /// A ring buffer for optimizing indexing and rotation.
 ///
@@ -68,16 +67,24 @@ impl<T> Storage<T> {
     where
         T: Default,
     {
+        Self::with_rows(visible_lines, columns, false)
+    }
+
+    pub fn with_rows(visible_lines: usize, columns: usize, short: bool) -> Storage<T>
+    where
+        T: Default,
+    {
         // Initialize visible lines; the scrollback buffer is initialized dynamically.
         let mut inner = Vec::with_capacity(visible_lines);
-        inner.resize_with(visible_lines, || Row::new(columns));
+        let row: fn(usize) -> Row<T> = if short { Row::blank } else { Row::new };
+        inner.resize_with(visible_lines, || row(columns));
 
         Storage { inner, zero: 0, visible_lines, len: visible_lines }
     }
 
     /// Increase the number of lines in the buffer.
     #[inline]
-    pub fn grow_visible_lines(&mut self, next: usize)
+    pub fn grow_visible_lines(&mut self, next: usize, short: bool)
     where
         T: Default,
     {
@@ -85,7 +92,7 @@ impl<T> Storage<T> {
         let additional_lines = next - self.visible_lines;
 
         let columns = self[Line(0)].len();
-        self.initialize(additional_lines, columns);
+        self.initialize(additional_lines, columns, short);
 
         // Update visible lines.
         self.visible_lines = next;
@@ -123,7 +130,7 @@ impl<T> Storage<T> {
 
     /// Dynamically grow the storage buffer at runtime.
     #[inline]
-    pub fn initialize(&mut self, additional_rows: usize, columns: usize)
+    pub fn initialize(&mut self, additional_rows: usize, columns: usize, short: bool)
     where
         T: Default,
     {
@@ -131,7 +138,8 @@ impl<T> Storage<T> {
             self.rezero();
 
             let realloc_size = self.inner.len() + max(additional_rows, MAX_CACHE_SIZE);
-            self.inner.resize_with(realloc_size, || Row::new(columns));
+            let row: fn(usize) -> Row<T> = if short { Row::blank } else { Row::new };
+            self.inner.resize_with(realloc_size, || row(columns));
         }
 
         self.len += additional_rows;
@@ -151,37 +159,11 @@ impl<T> Storage<T> {
         })
     }
 
-    /// Swap implementation for Row<T>.
-    ///
-    /// Exploits the known size of Row<T> to produce a slightly more efficient
-    /// swap than going through slice::swap.
-    ///
-    /// The default implementation from swap generates 8 movups and 4 movaps
-    /// instructions. This implementation achieves the swap in only 8 movups
-    /// instructions.
     pub fn swap(&mut self, a: Line, b: Line) {
-        debug_assert_eq!(mem::size_of::<Row<T>>(), mem::size_of::<usize>() * 4);
-
         let a = self.compute_index(a);
         let b = self.compute_index(b);
 
-        unsafe {
-            // Cast to a qword array to opt out of copy restrictions and avoid
-            // drop hazards. Byte array is no good here since for whatever
-            // reason LLVM won't optimized it.
-            let a_ptr = self.inner.as_mut_ptr().add(a) as *mut MaybeUninit<usize>;
-            let b_ptr = self.inner.as_mut_ptr().add(b) as *mut MaybeUninit<usize>;
-
-            // Copy 1 qword at a time.
-            //
-            // The optimizer unrolls this loop and vectorizes it.
-            let mut tmp: MaybeUninit<usize>;
-            for i in 0..4 {
-                tmp = *a_ptr.offset(i);
-                *a_ptr.offset(i) = *b_ptr.offset(i);
-                *b_ptr.offset(i) = tmp;
-            }
-        }
+        self.inner.swap(a, b);
     }
 
     /// Rotate the grid, moving all lines up/down in history.
@@ -209,6 +191,12 @@ impl<T> Storage<T> {
         self.len = vec.len();
         self.inner = vec;
         self.zero = 0;
+    }
+
+    #[cfg(windows)]
+    pub fn replace_all(&mut self, vec: Vec<Row<T>>, visible_lines: usize) {
+        self.replace_inner(vec);
+        self.visible_lines = visible_lines;
     }
 
     /// Remove all rows from storage.
@@ -366,7 +354,7 @@ mod tests {
         };
 
         // Grow buffer.
-        storage.grow_visible_lines(4);
+        storage.grow_visible_lines(4, false);
 
         // Make sure the result is correct.
         let mut expected = Storage {
@@ -407,7 +395,7 @@ mod tests {
         };
 
         // Grow buffer.
-        storage.grow_visible_lines(4);
+        storage.grow_visible_lines(4, false);
 
         // Make sure the result is correct.
         let mut expected = Storage {
@@ -695,7 +683,7 @@ mod tests {
         assert_eq!(storage.len, shrinking_expected.len);
 
         // Grow buffer.
-        storage.initialize(1, 1);
+        storage.initialize(1, 1, false);
 
         // Make sure the previously freed elements are reused.
         let growing_expected = Storage {
@@ -736,7 +724,7 @@ mod tests {
 
         // Initialize additional lines.
         let init_size = 3;
-        storage.initialize(init_size, 1);
+        storage.initialize(init_size, 1, false);
 
         // Generate expected grid.
         let mut expected_inner = vec![

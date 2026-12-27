@@ -241,6 +241,15 @@ impl GridCell for Cell {
     }
 
     #[inline]
+    fn is_blank(&self) -> bool {
+        (self.c == ' ' || self.c == '\t')
+            && !self.flags.intersects(
+                Flags::WRAPLINE | Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER,
+            )
+            && self.extra.as_ref().map(|extra| extra.zerowidth.is_empty()) != Some(false)
+    }
+
+    #[inline]
     fn flags(&self) -> &Flags {
         &self.flags
     }
@@ -277,7 +286,7 @@ impl LineLength for grid::Row<Cell> {
             return Column(self.len());
         }
 
-        for (index, cell) in self[..].iter().rev().enumerate() {
+        for (index, cell) in self.cells().rev().enumerate() {
             if cell.c != ' '
                 || cell.extra.as_ref().map(|extra| extra.zerowidth.is_empty()) == Some(false)
             {

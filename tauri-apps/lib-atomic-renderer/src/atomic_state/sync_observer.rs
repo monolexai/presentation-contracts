@@ -146,6 +146,9 @@ impl Perform for LegacyDcsPerformer {
                 self.events.push(ProtocolObservation::CursorStyle(style as u8));
             }
         }
+        if !ignore && intermediates == b"!" && action == 'p' {
+            self.events.push(ProtocolObservation::CursorStyle(0));
+        }
     }
 }
 

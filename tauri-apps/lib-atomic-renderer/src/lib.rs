@@ -41,8 +41,7 @@ pub use atomic_state::{
     WireSourceCell, WireSourceColor, WireSourceColumnKind, WireSourceCursorShape,
     WireSourceHyperlink, WireSourceLine, WireSourceNamedColor, WireSourceRgb, WireSourceSurface,
     WireSourceUnderlineStyle, EFFECT_PENDING_MAX_BYTES,
-    SOURCE_HYPERLINK_ID_MAX_BYTES, SOURCE_HYPERLINK_URI_MAX_BYTES, SOURCE_PALETTE_SLOTS,
-    SOURCE_SURFACE_FORMAT_V1, SOURCE_SURFACE_FORMAT_V2, SOURCE_ZERO_WIDTH_MAX_SCALARS,
+    SOURCE_PALETTE_SLOTS, SOURCE_SURFACE_FORMAT_V1, SOURCE_SURFACE_FORMAT_V2,
     MAX_SCROLLBACK_LINES, MIN_COLUMNS, MIN_SCROLLBACK_LINES, SCROLLBACK_LINES, StateSeed,
 };
 pub use display_timing::DisplayTimingShared;

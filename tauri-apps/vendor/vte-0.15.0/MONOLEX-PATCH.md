@@ -46,6 +46,12 @@ Those insertions delete or rewrite no line. All three take `&self`.
   changes, and a handler without the new methods ignores these sequences as
   before, so every follower that patches this vte prints the same.
 
+- `src/ansi.rs`, 2026-12-27: the buffer of a synchronized update begins empty
+  and is given back when the update ends (`SyncState::default`,
+  `stop_sync_internal`). It was asked for with 2 MB at once and kept for every
+  terminal: 38 terminals of the Desktop asked for 76 MB and held 11 of them.
+  The limit of 2 MB at which an update ends by itself is as it was.
+
 ## Why
 
 Headless's pane stream (research events-and-push S29, atomic-stream W20)
@@ -61,7 +67,7 @@ Only lib-atomic-renderer's `exact-cut` feature calls the getters, and only
 lib-headless-session enables that feature.
 
 The `advance_partial_utf8` fix changes what is printed, so every engine that
-follows Headless takes it in the same window: Headless, 02 and OX
+follows Headless takes it in the same window: Headless, VI02, OSOX and OX
 patch crates.io's `vte` to this copy. Otherwise a follower and Headless would
 part on such input.
 

@@ -15,9 +15,8 @@ use super::commit_envelope::{CursorGeneration, PaletteGeneration};
 
 pub const SOURCE_SURFACE_FORMAT_V1: &str = "source-cells-json-v1";
 pub const SOURCE_SURFACE_FORMAT_V2: &str = "source-cells-compact-json-v2";
-pub const SOURCE_ZERO_WIDTH_MAX_SCALARS: usize = 64;
-pub const SOURCE_HYPERLINK_ID_MAX_BYTES: usize = 1_024;
-pub const SOURCE_HYPERLINK_URI_MAX_BYTES: usize = 8_192;
+const CARRIED_LINK_ID_BYTES: usize = 1_024;
+const CARRIED_LINK_URI_BYTES: usize = 8_192;
 
 const ATTRIBUTE_BOLD: u8 = 1 << 0;
 const ATTRIBUTE_DIM: u8 = 1 << 1;
@@ -649,7 +648,7 @@ impl SourceSurfaceWindow {
             let key = Arc::as_ptr(&line) as usize;
             let cells = match made.get(&key).or_else(|| kept.rows.get(&key)) {
                 Some((held, cells)) if Arc::ptr_eq(held, &line) => Arc::clone(cells),
-                _ => read_back(&line.cells)?,
+                _ => read_back(&line.cells),
             };
             made.entry(key).or_insert_with(|| (line, Arc::clone(&cells)));
             lines.push(SourceSurfaceLine {
@@ -666,13 +665,8 @@ impl SourceSurfaceWindow {
     }
 }
 
-fn read_back(cells: &[SourceCell]) -> Result<Arc<[SourceCell]>, SourceSurfaceError> {
-    let wire: Vec<WireSourceCell> = cells.iter().map(WireSourceCell::from).collect();
-    Ok(wire
-        .iter()
-        .map(SourceCell::try_from)
-        .collect::<Result<Vec<_>, _>>()?
-        .into())
+fn read_back(cells: &[SourceCell]) -> Arc<[SourceCell]> {
+    cells.iter().map(|cell| SourceCell::from(&WireSourceCell::from(cell))).collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -705,12 +699,6 @@ impl WireSourceSurface {
                 cells: snapshot.lines.read_row(index).cells.iter().map(WireSourceCell::from).collect(),
             })
             .collect();
-
-        for row in &surface.rows {
-            for cell in &row.cells {
-                cell.validate()?;
-            }
-        }
         Ok(surface)
     }
 
@@ -763,20 +751,13 @@ impl WireSourceSurface {
             .rows
             .iter()
             .enumerate()
-            .map(|(offset, line)| {
-                let cells = line
-                    .cells
-                    .iter()
-                    .map(SourceCell::try_from)
-                    .collect::<Result<Vec<_>, _>>()?;
-                Ok(SourceSurfaceLine {
-                    index: self.line_start + offset as u32,
-                    is_wrapped: line.is_wrapped,
-                    cells: cells.into(),
-                })
+            .map(|(offset, line)| SourceSurfaceLine {
+                index: self.line_start + offset as u32,
+                is_wrapped: line.is_wrapped,
+                cells: line.cells.iter().map(SourceCell::from).collect(),
             })
-            .collect::<Result<Vec<_>, SourceSurfaceError>>()?;
-        Ok(self.window_of(metadata, lines.into()))
+            .collect();
+        Ok(self.window_of(metadata, lines))
     }
 
     fn window_of(
@@ -859,26 +840,6 @@ impl WireSourceSurface {
     }
 }
 
-impl WireSourceCell {
-    fn validate(&self) -> Result<(), SourceSurfaceError> {
-        if self
-            .zero_width
-            .as_ref()
-            .is_some_and(|value| value.chars().count() > SOURCE_ZERO_WIDTH_MAX_SCALARS)
-        {
-            return Err(SourceSurfaceError("source_zero_width"));
-        }
-        if let Some(link) = &self.hyperlink {
-            if link.id.len() > SOURCE_HYPERLINK_ID_MAX_BYTES
-                || link.uri.len() > SOURCE_HYPERLINK_URI_MAX_BYTES
-            {
-                return Err(SourceSurfaceError("source_hyperlink"));
-            }
-        }
-        Ok(())
-    }
-}
-
 impl SourceSurfaceWindow {
     pub fn covers_active_screen(&self) -> bool {
         let active_start = self.viewport.history_size;
@@ -920,22 +881,22 @@ impl SourceSurfaceWindow {
         let cursor_row = self.cursor.position.row;
         if cursor_row >= 0 && (cursor_row as u16) < self.geometry.viewport_rows {
             let index = viewport_start.saturating_add(cursor_row as u32);
-            if let Some(column) = self.inverse_column_at(index) {
+            if let Some(column) = self.inverse_column_at(index, find_inverse_range) {
                 return Some((column, cursor_row as u16));
             }
         }
         for row in (0..self.geometry.viewport_rows).rev() {
             let index = viewport_start.saturating_add(u32::from(row));
-            if let Some(column) = self.inverse_column_at(index) {
+            if let Some(column) = self.inverse_column_at(index, find_inverse_caret) {
                 return Some((column, row));
             }
         }
         None
     }
 
-    fn inverse_column_at(&self, index: u32) -> Option<u16> {
+    fn inverse_column_at(&self, index: u32, find: fn(&[SourceCell]) -> Option<(usize, usize)>) -> Option<u16> {
         let line = self.lines.iter().find(|line| line.index == index)?;
-        find_inverse_range(&line.cells).map(|(column, _)| column.min(u16::MAX as usize) as u16)
+        find(&line.cells).map(|(column, _)| column.min(u16::MAX as usize) as u16)
     }
 }
 
@@ -1017,20 +978,19 @@ impl From<&SourceCell> for WireSourceCell {
             attributes,
             underline_style: cell.underline_style.into(),
             underline_color: cell.underline_color.map(Into::into),
-            hyperlink: cell.hyperlink.as_ref().map(|link| WireSourceHyperlink {
-                id: link.id.to_string(),
-                uri: link.uri.to_string(),
-            }),
+            hyperlink: cell.hyperlink.as_ref()
+                .filter(|link| link.id.len() <= CARRIED_LINK_ID_BYTES && link.uri.len() <= CARRIED_LINK_URI_BYTES)
+                .map(|link| WireSourceHyperlink {
+                    id: link.id.to_string(),
+                    uri: link.uri.to_string(),
+                }),
         }
     }
 }
 
-impl TryFrom<&WireSourceCell> for SourceCell {
-    type Error = SourceSurfaceError;
-
-    fn try_from(cell: &WireSourceCell) -> Result<Self, Self::Error> {
-        cell.validate()?;
-        Ok(Self {
+impl From<&WireSourceCell> for SourceCell {
+    fn from(cell: &WireSourceCell) -> Self {
+        Self {
             base: cell.base,
             zero_width: cell
                 .zero_width
@@ -1056,7 +1016,7 @@ impl TryFrom<&WireSourceCell> for SourceCell {
                     uri: Arc::from(link.uri.as_str()),
                 })
             }),
-        })
+        }
     }
 }
 

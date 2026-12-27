@@ -260,7 +260,7 @@ struct SyncState<T: Timeout> {
 
 impl<T: Timeout> Default for SyncState<T> {
     fn default() -> Self {
-        Self { buffer: Vec::with_capacity(SYNC_BUFFER_SIZE), timeout: Default::default() }
+        Self { buffer: Vec::new(), timeout: Default::default() }
     }
 }
 
@@ -332,11 +332,10 @@ impl<T: Timeout> Processor<T> {
         //
         // NOTE: We do not use `advance_until_terminated` here since BSU sequences are
         // processed automatically during the synchronized update.
-        let buffer = mem::take(&mut self.state.sync_state.buffer);
+        let mut buffer = mem::take(&mut self.state.sync_state.buffer);
         let offset = bsu_offset.unwrap_or(buffer.len());
         let mut performer = Performer::new(&mut self.state, handler);
         self.parser.advance(&mut performer, &buffer[..offset]);
-        self.state.sync_state.buffer = buffer;
 
         match bsu_offset {
             // Just clear processed bytes if there is a new BSU.
@@ -344,15 +343,13 @@ impl<T: Timeout> Processor<T> {
             // NOTE: We do not need to re-process for a new ESU since the `advance_sync`
             // function checks for BSUs in reverse.
             Some(bsu_offset) => {
-                let new_len = self.state.sync_state.buffer.len() - bsu_offset;
-                self.state.sync_state.buffer.copy_within(bsu_offset.., 0);
-                self.state.sync_state.buffer.truncate(new_len);
+                buffer.drain(..bsu_offset);
+                self.state.sync_state.buffer = buffer;
             },
             // Report mode and clear state if no new BSU is present.
             None => {
                 handler.unset_private_mode(NamedPrivateMode::SyncUpdate.into());
                 self.state.sync_state.timeout.clear_timeout();
-                self.state.sync_state.buffer.clear();
             },
         }
     }
@@ -546,8 +543,12 @@ pub trait Handler {
     /// Identify the terminal (should write back to the pty stream).
     fn identify_terminal(&mut self, _intermediate: Option<char>) {}
 
+    fn report_version(&mut self) {}
+
     /// Report device status.
     fn device_status(&mut self, _: usize) {}
+
+    fn report_scheme(&mut self) {}
 
     /// Move cursor forward `cols`.
     fn move_forward(&mut self, _col: usize) {}
@@ -637,6 +638,9 @@ pub trait Handler {
 
     /// Reset terminal state.
     fn reset_state(&mut self) {}
+
+    /// Reset the modes a program may have left behind, keeping the screen.
+    fn soft_reset(&mut self) {}
 
     /// Reverse Index.
     ///
@@ -926,11 +930,11 @@ impl PrivateMode {
     fn new(mode: u16) -> Self {
         match mode {
             1 => Self::Named(NamedPrivateMode::CursorKeys),
-            3 => Self::Named(NamedPrivateMode::ColumnMode),
             6 => Self::Named(NamedPrivateMode::Origin),
             7 => Self::Named(NamedPrivateMode::LineWrap),
             12 => Self::Named(NamedPrivateMode::BlinkingCursor),
             25 => Self::Named(NamedPrivateMode::ShowCursor),
+            47 => Self::Named(NamedPrivateMode::SwapScreen),
             1000 => Self::Named(NamedPrivateMode::ReportMouseClicks),
             1002 => Self::Named(NamedPrivateMode::ReportCellMouseMotion),
             1003 => Self::Named(NamedPrivateMode::ReportAllMouseMotion),
@@ -939,9 +943,13 @@ impl PrivateMode {
             1006 => Self::Named(NamedPrivateMode::SgrMouse),
             1007 => Self::Named(NamedPrivateMode::AlternateScroll),
             1042 => Self::Named(NamedPrivateMode::UrgencyHints),
+            1047 => Self::Named(NamedPrivateMode::SwapScreenAndClear),
             1049 => Self::Named(NamedPrivateMode::SwapScreenAndSetRestoreCursor),
             2004 => Self::Named(NamedPrivateMode::BracketedPaste),
             2026 => Self::Named(NamedPrivateMode::SyncUpdate),
+            2027 => Self::Named(NamedPrivateMode::Clusters),
+            2031 => Self::Named(NamedPrivateMode::ReportScheme),
+            9001 => Self::Named(NamedPrivateMode::WindowsKeys),
             _ => Self::Unknown(mode),
         }
     }
@@ -965,22 +973,11 @@ impl From<NamedPrivateMode> for PrivateMode {
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum NamedPrivateMode {
     CursorKeys = 1,
-    /// Select 80 or 132 columns per page (DECCOLM).
-    ///
-    /// CSI ? 3 h -> set 132 column font.
-    /// CSI ? 3 l -> reset 80 column font.
-    ///
-    /// Additionally,
-    ///
-    /// * set margins to default positions
-    /// * erases all data in page memory
-    /// * resets DECLRMM to unavailable
-    /// * clears data from the status line (if set to host-writable)
-    ColumnMode = 3,
     Origin = 6,
     LineWrap = 7,
     BlinkingCursor = 12,
     ShowCursor = 25,
+    SwapScreen = 47,
     ReportMouseClicks = 1000,
     ReportCellMouseMotion = 1002,
     ReportAllMouseMotion = 1003,
@@ -989,10 +986,14 @@ pub enum NamedPrivateMode {
     SgrMouse = 1006,
     AlternateScroll = 1007,
     UrgencyHints = 1042,
+    SwapScreenAndClear = 1047,
     SwapScreenAndSetRestoreCursor = 1049,
     BracketedPaste = 2004,
     /// The mode is handled automatically by [`Processor`].
     SyncUpdate = 2026,
+    Clusters = 2027,
+    ReportScheme = 2031,
+    WindowsKeys = 9001,
 }
 
 /// Mode for clearing line.
@@ -1565,7 +1566,7 @@ where
                 self.handler.desktop_notification(None, joined(&params[1..]))
             },
 
-            b"777" if params.len() >= 3 && params[1] == b"notify" => self.handler.desktop_notification(
+            b"777" if params.len() >= 3 && params[1] == b"notify" && params[2] != b"warp://cli-agent" => self.handler.desktop_notification(
                 Some(String::from_utf8_lossy(params[2]).into_owned()),
                 joined(&params[3..]),
             ),
@@ -1753,7 +1754,12 @@ where
                 }
             },
             ('n', []) => handler.device_status(next_param_or(0) as usize),
+            ('n', [b'?']) => match next_param_or(0) {
+                996 => handler.report_scheme(),
+                _ => unhandled!(),
+            },
             ('P', []) => handler.delete_chars(next_param_or(1) as usize),
+            ('p', [b'!']) => handler.soft_reset(),
             ('p', [b'$']) => {
                 let mode = next_param_or(0);
                 handler.report_mode(Mode::new(mode));
@@ -1762,6 +1768,7 @@ where
                 let mode = next_param_or(0);
                 handler.report_private_mode(PrivateMode::new(mode));
             },
+            ('q', [b'>']) if next_param_or(0) == 0 => handler.report_version(),
             ('q', [b' ']) => {
                 // DECSCUSR (CSI Ps SP q) -- Set Cursor Style.
                 let cursor_style_id = next_param_or(0);

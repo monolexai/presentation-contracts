@@ -5,6 +5,7 @@ mod commit_envelope;
 mod commit_gate;
 mod consumer_admission;
 mod grid_projector;
+pub mod grid_mirror;
 mod ingress;
 mod presentation;
 mod source_surface;
@@ -46,9 +47,7 @@ pub use self::source_surface::{
     SourceSurfaceLine, SourceSurfaceMetadata, SourceSurfaceWindow, WindowRows, WirePaletteOverride,
     WireSourceCell, WireSourceColor, WireSourceColumnKind, WireSourceCursorShape,
     WireSourceHyperlink, WireSourceLine, WireSourceNamedColor, WireSourceRgb, WireSourceSurface,
-    WireSourceUnderlineStyle, SOURCE_HYPERLINK_ID_MAX_BYTES,
-    SOURCE_HYPERLINK_URI_MAX_BYTES, SOURCE_SURFACE_FORMAT_V1, SOURCE_SURFACE_FORMAT_V2,
-    SOURCE_ZERO_WIDTH_MAX_SCALARS,
+    WireSourceUnderlineStyle, SOURCE_SURFACE_FORMAT_V1, SOURCE_SURFACE_FORMAT_V2,
 };
 
 use self::commit_builder::{CommitBuilder, FrameCapture};
@@ -175,7 +174,6 @@ pub struct TerminalEmulatorState {
     pub bg: Option<Rgb>,
     pub cursor: Option<Rgb>,
     pub report_palette: bool,
-    pub palette: Vec<Option<Rgb>>,
     pub ansi: Option<[Rgb; 16]>,
     pub extended_ansi: Option<[Rgb; 240]>,
     pub cell_width: u16,
@@ -188,10 +186,49 @@ pub struct TerminalEmulatorState {
     pub cursor_blinking_changed: bool,
 }
 
+impl TerminalEmulatorState {
+    fn color(&self, index: usize) -> Option<Rgb> {
+        const FG: usize = NamedColor::Foreground as usize;
+        const BG: usize = NamedColor::Background as usize;
+        const CURSOR: usize = NamedColor::Cursor as usize;
+        match index {
+            FG => self.fg,
+            BG => self.bg,
+            CURSOR => self.cursor,
+            index if index < 256 && self.report_palette => Some(
+                self.ansi.and_then(|ansi| ansi.get(index).copied())
+                    .or_else(|| self.extended_ansi.as_ref().and_then(|colors|
+                        index.checked_sub(16).and_then(|index| colors.get(index).copied())))
+                    .unwrap_or_else(|| xterm_palette_color(index)),
+            ),
+            _ => None,
+        }
+    }
+
+    fn scheme(&self) -> Option<String> {
+        self.bg.map(|Rgb { r, g, b }| {
+            let light = 299 * u32::from(r) + 587 * u32::from(g) + 114 * u32::from(b) > 127_500;
+            format!("\x1b[?997;{}n", if light { 2 } else { 1 })
+        })
+    }
+}
+
+const COLOR_QUESTIONS: usize = 1024;
+const SCHEME: usize = 997;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ColorQuestion {
+    after: u64,
+    index: usize,
+    start: String,
+    end: String,
+}
+
 pub struct PtyWriteCapture {
     writes: Arc<Mutex<Vec<String>>>,
     state: Arc<Mutex<TerminalEmulatorState>>,
     effects: Arc<ReducerEffectLedger>,
+    questions: Arc<Mutex<Vec<ColorQuestion>>>,
 }
 
 impl PtyWriteCapture {
@@ -199,11 +236,13 @@ impl PtyWriteCapture {
         writes: Arc<Mutex<Vec<String>>>,
         state: Arc<Mutex<TerminalEmulatorState>>,
         effects: Arc<ReducerEffectLedger>,
+        questions: Arc<Mutex<Vec<ColorQuestion>>>,
     ) -> Self {
         Self {
             writes,
             state,
             effects,
+            questions,
         }
     }
 
@@ -218,6 +257,20 @@ impl PtyWriteCapture {
             writes.push(data);
         }
     }
+
+    fn ask(&self, index: usize, start: &str, end: &str) {
+        if let Ok(mut questions) = self.questions.lock() {
+            if questions.len() == COLOR_QUESTIONS {
+                questions.remove(0);
+            }
+            questions.push(ColorQuestion {
+                after: self.effects.last_sequence(),
+                index,
+                start: start.to_owned(),
+                end: end.to_owned(),
+            });
+        }
+    }
 }
 
 impl EventListener for PtyWriteCapture {
@@ -227,29 +280,19 @@ impl EventListener for PtyWriteCapture {
                 self.capture_pty_write(data);
             }
             Event::ColorRequest(index, formatter) => {
-                let color = if let Ok(s) = self.state.lock() {
-                    const FG: usize = NamedColor::Foreground as usize;
-                    const BG: usize = NamedColor::Background as usize;
-                    const CURSOR: usize = NamedColor::Cursor as usize;
-                    match index {
-                        FG => s.fg,
-                        BG => s.bg,
-                        CURSOR => s.cursor,
-                        index if index < 256 && s.report_palette => Some(
-                            s.palette.get(index).copied().flatten()
-                                .or_else(|| s.ansi.and_then(|ansi| ansi.get(index).copied()))
-                                .or_else(|| s.extended_ansi.as_ref().and_then(|colors|
-                                    index.checked_sub(16).and_then(|index| colors.get(index).copied())))
-                                .unwrap_or_else(|| xterm_palette_color(index)),
-                        ),
-                        _ => None,
-                    }
-                } else {
-                    None
-                };
+                let color = self.state.lock().ok().and_then(|state| state.color(index));
                 if let Some(rgb) = color {
                     let response = formatter(rgb);
                     self.capture_pty_write(response);
+                } else if let Some((start, end)) = formatter(Rgb::default()).split_once("0000/0000/0000") {
+                    self.ask(index, start, end);
+                }
+            }
+            Event::SchemeRequest => {
+                let scheme = self.state.lock().ok().and_then(|state| state.scheme());
+                match scheme {
+                    Some(report) => self.capture_pty_write(report),
+                    None => self.ask(SCHEME, "", ""),
                 }
             }
             Event::TextAreaSizeRequest(formatter) => {
@@ -375,6 +418,10 @@ impl EventListener for PtyWriteCapture {
             _ => {}
         }
     }
+}
+
+fn keyboard_flags(modes: u32) -> u8 {
+    ((modes >> 18) & 0x1f) as u8 | ((modes >> 16) & 0x80) as u8
 }
 
 fn xterm_palette_color(index: usize) -> Rgb {
@@ -532,7 +579,15 @@ struct KeptFrame {
 impl AtomicState {
     pub fn new(cols: u16, rows: u16, display_timing: DisplayTimingShared) -> Self {
         let cols = cols.max(MIN_COLUMNS);
-        let reducer = TerminalReducer::new(cols, rows);
+        Self::reduced_by(TerminalReducer::new(cols, rows, false), cols, rows, display_timing)
+    }
+
+    pub fn with_short_rows(cols: u16, rows: u16, display_timing: DisplayTimingShared) -> Self {
+        let cols = cols.max(MIN_COLUMNS);
+        Self::reduced_by(TerminalReducer::new(cols, rows, true), cols, rows, display_timing)
+    }
+
+    fn reduced_by(reducer: TerminalReducer, cols: u16, rows: u16, display_timing: DisplayTimingShared) -> Self {
         reducer.sync_dimensions(cols, rows);
         let commit_builder = CommitBuilder::new(&reducer.term);
         Self {
@@ -622,9 +677,16 @@ impl AtomicState {
 
     pub fn follow_seed(&mut self, seed: &[u8], preceding: Option<char>) {
         self.fold_kept_frame();
+        let old = !seed.starts_with(b"\x1b[?2027h");
+        if old {
+            self.feed_untapped(b"\x1b[?2027l");
+        }
         self.feed_untapped(seed);
         if let Some(outcome) = self.reducer.release_carry() {
             self.observe_reduction(&outcome);
+        }
+        if old {
+            self.feed_untapped(b"\x1b[?2027h");
         }
         let _ = self.take_pty_writes();
         self.reducer.restart_processor(preceding);
@@ -636,15 +698,10 @@ impl AtomicState {
     }
 
     pub fn prepare_state_seed(&self, seed: StateSeed) -> Result<PreparedStateSeed, String> {
-        if seed.cols < MIN_COLUMNS || seed.rows == 0
-            || u64::from(seed.cols) * (u64::from(seed.rows) * 2 + seed.scrollback_lines as u64) > 4_194_304
-            || seed.bytes.len() > 64 * 1024 * 1024
-            || seed.approximations.len() > 32
-            || seed.approximations.iter().any(|reason| reason.len() > 64) {
+        if seed.cols < MIN_COLUMNS || seed.rows == 0 {
             return Err("terminal_state_seed_invalid".into());
         }
-        let mut next = Self::new(seed.cols, seed.rows, self.display_timing.clone());
-        next.reducer = self.reducer.fresh_read(seed.cols, seed.rows);
+        let mut next = Self::reduced_by(self.reducer.fresh_read(seed.cols, seed.rows), seed.cols, seed.rows, self.display_timing.clone());
         next.set_scrollback_lines(seed.scrollback_lines);
         next.set_kitty_keyboard(seed.kitty_keyboard);
         next.follow_seed(&seed.bytes, seed.preceding_char);
@@ -655,6 +712,7 @@ impl AtomicState {
         if next.parser_panics() != self.parser_panics() || next.reducer.has_unapplied_input() {
             return Err("terminal_state_seed_not_applied".into());
         }
+        next.reducer.term.settle_rows();
         Ok(PreparedStateSeed { reducer: next.reducer, seed })
     }
 
@@ -684,8 +742,7 @@ impl AtomicState {
     }
 
     pub fn resize_state_seed(&mut self, cols: u16, rows: u16, scrollback_lines: usize) -> Result<(), String> {
-        if cols < MIN_COLUMNS || rows == 0
-            || u64::from(cols) * (u64::from(rows) * 2 + scrollback_lines as u64) > 4_194_304 {
+        if cols < MIN_COLUMNS || rows == 0 {
             return Err("terminal_state_resize_invalid".into());
         }
         self.set_scrollback_lines(scrollback_lines);
@@ -945,6 +1002,18 @@ impl AtomicState {
         self.commit_builder.latest_snapshot()
     }
 
+    #[cfg(feature = "exact-cut")]
+    pub fn settled_viewport(&self, position: u64) -> Option<CanonicalProjectionSource> {
+        if !self.holds_no_input() || !self.live_is_committed() {
+            return None;
+        }
+        let snapshot = application_snapshot::capture_viewport(&self.reducer.term);
+        let mut source = CanonicalProjectionSource::bootstrap(Arc::new(snapshot));
+        source.commit_id = CommitId(position);
+        source.source_generation = SourceGeneration(position);
+        Some(source)
+    }
+
     pub fn latest_commit_envelope(&self) -> Option<Arc<CommitEnvelope>> {
         self.commit_builder.latest_commit()
     }
@@ -965,10 +1034,10 @@ impl AtomicState {
         let extract = extract_source_text(&source, &ExtractScope::Range { start_line: 0, end_line: i32::MAX });
         let cursor_row = snapshot.cursor.visible.then(|| usize::try_from(snapshot.cursor.position.row).ok()).flatten();
         let cursor_cell = cursor_row.and_then(|row| (snapshot.viewport.history_size as usize).checked_add(row))
-            .and_then(|row| snapshot.lines.get(row))
-            .and_then(|row| row.cells.get(snapshot.cursor.position.column as usize));
-        let cursor_dim = cursor_cell.is_some_and(|cell| cell.attributes.dim);
-        let cursor_italic = cursor_cell.is_some_and(|cell| cell.attributes.italic);
+            .filter(|row| *row < snapshot.lines.len())
+            .and_then(|row| snapshot.lines.cells(row).into_iter().nth(snapshot.cursor.position.column as usize));
+        let cursor_dim = cursor_cell.as_ref().is_some_and(|cell| cell.attributes.dim);
+        let cursor_italic = cursor_cell.as_ref().is_some_and(|cell| cell.attributes.italic);
         let partial = self.replay_partial();
         CommittedInputScreen {
             commit_id: source.commit_id.get(), source_generation: source.source_generation.get(),
@@ -1151,24 +1220,22 @@ impl AtomicState {
     }
 
     pub fn set_reported_theme(&mut self, cache: &ThemeTransformCache) {
-        let (bg_hex, fg_hex) = (cache.core_dark_hex, cache.core_light_hex);
+        let (bg_hex, fg_hex) = if cache.mode == ThemeMode::Dark {
+            (cache.core_dark_hex, cache.core_light_hex)
+        } else {
+            (cache.core_light_hex, cache.core_dark_hex)
+        };
+        let rgb = |hex: u32| Rgb { r: (hex >> 16) as u8, g: (hex >> 8) as u8, b: hex as u8 };
         self.reducer.set_reported_colors(
-            Some(Rgb {
-                r: ((fg_hex >> 16) & 0xFF) as u8,
-                g: ((fg_hex >> 8) & 0xFF) as u8,
-                b: (fg_hex & 0xFF) as u8,
-            }),
-            Some(Rgb {
-                r: ((bg_hex >> 16) & 0xFF) as u8,
-                g: ((bg_hex >> 8) & 0xFF) as u8,
-                b: (bg_hex & 0xFF) as u8,
-            }),
-            cache.cursor_hex.map(|cursor_hex| Rgb {
-                r: ((cursor_hex >> 16) & 0xFF) as u8,
-                g: ((cursor_hex >> 8) & 0xFF) as u8,
-                b: (cursor_hex & 0xFF) as u8,
-            }),
+            Some(rgb(fg_hex)),
+            Some(rgb(bg_hex)),
+            Some(rgb(cache.cursor_hex.unwrap_or(fg_hex))),
         );
+        if cache.ansi_16_hex != [0; 16] {
+            self.reducer.set_reported_ansi(cache.ansi_16_hex.map(rgb));
+            self.reducer.set_reported_extended_ansi(Some(cache.extended_256_hex.map(rgb)));
+            self.reducer.set_reported_palette(true);
+        }
     }
 
     pub fn take_pty_writes(&self) -> Vec<String> {
@@ -1371,6 +1438,7 @@ impl AtomicState {
                 snapshot,
                 idx,
                 total_cols as usize,
+                false,
                 None,
                 CellColorPipeline::XtermClean,
                 truecolor_lru,

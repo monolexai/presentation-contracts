@@ -78,6 +78,7 @@ pub enum PumpCore {
         attempt: ReaderAttempt<Vec<String>>,
         response_tx: tokio::sync::oneshot::Sender<Result<Vec<String>, String>>,
     },
+    Grid(Vec<u8>),
     Data {
         bytes: Vec<u8>,
         after_feed: Option<Box<dyn FnOnce() + Send>>,
@@ -337,6 +338,17 @@ where
     true
 }
 
+fn hand_over_writes(
+    sid: &str,
+    state: &mut AtomicState,
+    on_pty_writes: &mut impl FnMut(&str, Vec<String>),
+) {
+    let writes = state.take_pty_writes();
+    if !writes.is_empty() {
+        on_pty_writes(sid, writes);
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn drive_vte_pump<M, Output, OnPtyWrites, OnHostMsg>(
     session_id: String,
@@ -367,7 +379,7 @@ async fn drive_vte_pump<M, Output, OnPtyWrites, OnHostMsg>(
                 };
                 let generation = m.reader_generation();
                 let message = m.classify();
-                if pace.quiet_due.is_some() && !matches!(&message, Ok(PumpCore::Data { .. })) {
+                if pace.quiet_due.is_some() && !matches!(&message, Ok(PumpCore::Data { .. } | PumpCore::Grid(_))) {
                     pace.publish(sid, &mut state, &mut output);
                 }
                 if let Ok(PumpCore::StateSeed { seed, attempt, response_tx }) = message {
@@ -411,17 +423,26 @@ async fn drive_vte_pump<M, Output, OnPtyWrites, OnHostMsg>(
                             let _ = response_tx.send(result);
                         },
                         PumpCore::StateSeed { .. } => unreachable!("state seed prepared before reader admission"),
-                        PumpCore::Data { bytes, after_feed } => {
-                            state.feed(&bytes);
-                            if let Some(after_feed) = after_feed {
-                                after_feed();
+                        update @ (PumpCore::Data { .. } | PumpCore::Grid(_)) => {
+                            let mirrored = matches!(update, PumpCore::Grid(_));
+                            match update {
+                                PumpCore::Grid(bytes) => {
+                                    if let Err(reason) = state.apply_grid(&bytes) {
+                                        eprintln!("PTY grid stream ended: {reason}");
+                                        break;
+                                    }
+                                }
+                                PumpCore::Data { bytes, after_feed } => {
+                                    state.feed(&bytes);
+                                    if let Some(after_feed) = after_feed { after_feed(); }
+                                }
+                                _ => unreachable!(),
                             }
-                            let writes = state.take_pty_writes();
-                            if !writes.is_empty() {
-                                on_pty_writes(sid, writes);
-                            }
+                            hand_over_writes(sid, &mut state, &mut on_pty_writes);
                             let now = Instant::now();
-                            if (pace.quiet_due.is_some() || pace.in_burst(now)) && state.can_defer_projection() {
+                            if mirrored && state.can_defer_projection() {
+                                pace.quiet_due = Some(now + 2 * BURST_COMMIT_INTERVAL);
+                            } else if (pace.quiet_due.is_some() || pace.in_burst(now)) && state.can_defer_projection() {
                                 pace.quiet_due = Some(now + BURST_COMMIT_INTERVAL);
                             } else if pace.quiet_due.is_none() && pace.in_burst(now) {
                                 pace.owed = true;
@@ -454,10 +475,7 @@ async fn drive_vte_pump<M, Output, OnPtyWrites, OnHostMsg>(
                         }
                         PumpCore::Follow(ingress) => {
                             state.apply_ingress(&ingress);
-                            let writes = state.take_pty_writes();
-                            if !writes.is_empty() {
-                                on_pty_writes(sid, writes);
-                            }
+                            hand_over_writes(sid, &mut state, &mut on_pty_writes);
                             match ingress {
                                 Ingress::Data(_) if pace.in_burst(Instant::now()) => pace.owed = true,
                                 Ingress::Resize { .. } => {
@@ -476,6 +494,7 @@ async fn drive_vte_pump<M, Output, OnPtyWrites, OnHostMsg>(
                     },
                     Err(host) => {
                         on_host_msg(sid, &mut state, host);
+                        hand_over_writes(sid, &mut state, &mut on_pty_writes);
                         if !pace.owed && (state.pending_release().is_some() || output.needs_projection()) {
                             let _ = pace.publish(sid, &mut state, &mut output);
                         }
@@ -484,12 +503,16 @@ async fn drive_vte_pump<M, Output, OnPtyWrites, OnHostMsg>(
             }
             _ = tick_timer.tick() => {
                 state.tick();
-                let _ = pace.publish(sid, &mut state, &mut output);
+                hand_over_writes(sid, &mut state, &mut on_pty_writes);
+                if pace.quiet_due.is_none() || !state.can_defer_projection() {
+                    let _ = pace.publish(sid, &mut state, &mut output);
+                }
             }
             _ = tokio::time::sleep_until(tokio::time::Instant::from_std(
                 deadline.unwrap_or_else(std::time::Instant::now),
             )), if deadline.is_some() => {
                 state.tick();
+                hand_over_writes(sid, &mut state, &mut on_pty_writes);
                 let _ = pace.publish(sid, &mut state, &mut output);
             }
             _ = tokio::time::sleep_until(tokio::time::Instant::from_std(

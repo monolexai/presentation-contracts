@@ -211,7 +211,7 @@ pub enum SourceGraphicsPlane {
     SupportedEmpty,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum EffectDelivery {
     ImmediateAnswerback,
     CommitVisual,
@@ -219,13 +219,13 @@ pub enum EffectDelivery {
     SecurityMediated,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum SourceClipboard {
     Clipboard,
     Selection,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ApplicationEffect {
     PtyWrite {
         data: Arc<str>,
@@ -252,7 +252,7 @@ pub enum ApplicationEffect {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct EffectRecord {
     pub sequence: u64,
     pub delivery: EffectDelivery,

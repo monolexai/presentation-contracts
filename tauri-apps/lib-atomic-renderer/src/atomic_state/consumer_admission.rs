@@ -488,25 +488,9 @@ fn estimate_source_bytes(source: &CanonicalProjectionSource) -> usize {
         );
 
     for index in 0..snapshot.lines.len() {
-        let line = snapshot.lines.template(index);
         bytes = bytes
-            .saturating_add(size_of_val(line))
-            .saturating_add(
-                line.cells
-                    .len()
-                    .saturating_mul(size_of::<super::SourceCell>()),
-            );
-        for cell in line.cells.iter() {
-            if let Some(zero_width) = &cell.zero_width {
-                bytes = bytes.saturating_add(zero_width.len().saturating_mul(size_of::<char>()));
-            }
-            if let Some(hyperlink) = &cell.hyperlink {
-                bytes = bytes
-                    .saturating_add(size_of_val(hyperlink.as_ref()))
-                    .saturating_add(hyperlink.id.len())
-                    .saturating_add(hyperlink.uri.len());
-            }
-        }
+            .saturating_add(size_of::<super::SourceLine>())
+            .saturating_add(snapshot.lines.held_bytes(index));
     }
 
     match &source.damage.cells {

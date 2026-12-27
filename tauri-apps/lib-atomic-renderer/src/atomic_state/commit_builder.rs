@@ -1,4 +1,8 @@
 use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(target_arch = "wasm32")]
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use alacritty_terminal::term::Term;
 
@@ -29,6 +33,10 @@ pub(super) struct CommitBuilder {
     cursor_generation: CursorGeneration,
     palette_generation: PaletteGeneration,
     last_reuse_stats: SnapshotReuseStats,
+}
+
+fn started_at_micros() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_micros() as u64)
 }
 
 impl CommitBuilder {
@@ -116,7 +124,7 @@ impl CommitBuilder {
         let replaced = std::mem::take(&mut self.source_replaced);
         let lines_changed = replaced || self.last_reuse_stats.shifted_by.is_some()
             || previous.lines.len() != current.lines.len()
-            || (retained..current.lines.len()).any(|index| !current.lines.matches_row(index, &previous.lines[index]));
+            || (retained..current.lines.len()).any(|index| !current.lines.same_row(index, &previous.lines, index));
 
         if geometry_changed {
             self.geometry_generation =
@@ -170,7 +178,8 @@ impl CommitBuilder {
         if source_changed {
             self.source_generation = SourceGeneration(self.source_generation.0.saturating_add(1));
         }
-        self.commit_id = CommitId(self.commit_id.0.saturating_add(1));
+        let last = if self.commit_id == CommitId::ZERO { started_at_micros() } else { self.commit_id.0 };
+        self.commit_id = CommitId(last.saturating_add(1));
 
         let history = if replaced {
             SourceHistoryDamage::Replaced
@@ -264,7 +273,7 @@ fn classify_history_damage(
 
     let history_len = new_size as usize;
     let history_changed = reuse.full_fallback
-        && !previous.lines.iter().take(history_len).eq(current.lines.iter().take(history_len));
+        && (0..history_len).any(|index| !current.lines.same_row(index, &previous.lines, index));
     if history_changed {
         SourceHistoryDamage::Replaced
     } else {
@@ -296,8 +305,7 @@ fn classify_cell_damage(
 
     let mut rows = Vec::new();
     for index in previous.viewport.history_size as usize..current.lines.len() {
-        let unchanged = previous.lines.get(index).is_some_and(|old| current.lines.matches_row(index, old));
-        if !unchanged {
+        if !current.lines.same_row(index, &previous.lines, index) {
             rows.push(index.min(u32::MAX as usize) as u32);
         }
     }

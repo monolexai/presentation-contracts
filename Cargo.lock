@@ -1681,7 +1681,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
- "unicode-width",
  "wasm-bindgen-test",
  "web-time",
 ]

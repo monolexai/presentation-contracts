@@ -53,6 +53,7 @@ pub struct PresentationPolicy {
     theme: ThemeTransformCache,
     color_pipeline: CellColorPipeline,
     strip_policy: StripPolicy,
+    short_history: bool,
 }
 
 impl Default for PresentationPolicy {
@@ -61,6 +62,7 @@ impl Default for PresentationPolicy {
             theme: ThemeTransformCache::default(),
             color_pipeline: CellColorPipeline::Themed,
             strip_policy: StripPolicy::off(),
+            short_history: false,
         }
     }
 }
@@ -78,6 +80,11 @@ impl PresentationPolicy {
             color_pipeline: CellColorPipeline::XtermClean,
             ..Self::default()
         }
+    }
+
+    pub fn with_short_history(mut self) -> Self {
+        self.short_history = true;
+        self
     }
 
     pub fn theme(&self) -> &ThemeTransformCache {
@@ -139,7 +146,9 @@ impl PresentationProjector {
     }
 
     pub fn fork_for_proposal(&self) -> Self {
-        self.clone()
+        let truecolor_lru = create_truecolor_cache();
+        truecolor_lru.swap(&self.truecolor_lru);
+        Self { policy: self.policy.clone(), grid: self.grid.clone(), truecolor_lru, ..*self }
     }
 
     pub const fn generation(&self) -> PresentationGeneration {
@@ -224,6 +233,7 @@ impl PresentationProjector {
             frame_color_pipeline: self.policy.color_pipeline,
             strip_policy: &self.policy.strip_policy,
             inverse_cursor,
+            short_history: self.policy.short_history,
         });
         self.projection_pending = false;
         GridPresentation {
@@ -359,7 +369,8 @@ impl PresentationProjector {
             viewport_rows: window.geometry.viewport_rows,
             scroll_delta: 0,
             terminal_mode: (window.modes.bits & 0xffff) as u16,
-            keyboard_flags: ((window.modes.bits >> 18) & 0x1f) as u8,
+            keyboard_flags: super::keyboard_flags(window.modes.bits),
+            cursor_shape: window.cursor.shape.number(),
             links: Vec::new(),
         };
         self.projection_pending = false;

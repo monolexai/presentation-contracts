@@ -7,14 +7,20 @@ Archive SHA-256: 46319972e74179d707445f64aaa2893bbf6a111de3a9af29b7eb382f8b39e28
 (The same SHA-256 was the `checksum` line for this package in
 `tauri-apps/Cargo.lock` before the patch; `[patch.crates-io]` drops it.)
 
-Exactly eight files differ from the crates.io source:
+Exactly nine files differ from the crates.io source, and one is added:
 - `src/lib.rs` and `Cargo.toml`, for the wasm32 build (below);
 - `src/grid/mod.rs`, for the rotation counter and one read-only getter
   (below);
 - `src/term/mod.rs`, `src/grid/row.rs` and `src/grid/storage.rs`, for
   read-only getters (below);
 - `src/term/mod.rs`, `src/term/cell.rs` and `src/event.rs`, for prompt marks
-  and terminal signals (below).
+  and terminal signals (below);
+- `src/grid/console.rs` (added), `src/grid/resize.rs`, `src/grid/mod.rs`,
+  `src/grid/storage.rs`, `src/term/mod.rs` and `src/term/cell.rs`, for the
+  size of a terminal on Windows (below);
+- the same six and `src/grid/row.rs`, for short rows (below);
+- `src/grid/resize.rs` and `src/term/mod.rs`, for a screen that ends above its
+  last line (below).
 
 Everything else is byte for byte upstream: the rest of `src/term/**` and
 `src/grid/**`, `src/index.rs`, `src/sync.rs`, `src/selection.rs`,
@@ -39,7 +45,39 @@ it. A follower engine that does not set it shows the same screen.
 
 lib-atomic-renderer reads the flag and the four events only under its
 `terminal-signals` feature, which lib-headless-session turns on. Desktop,
-02 and OX patch in this same copy and leave the feature off.
+VI02, OSOX and OX patch in this same copy and leave the feature off.
+
+## The size of a terminal on Windows, 2026-12-25
+
+On Windows the console holds the screen of a terminal too. When the size
+changes it lays its own rows out again and then draws the whole screen, and
+its rule differs from upstream's:
+
+- The rows of the screen stay at the top. What a taller screen gains are
+  empty rows at the bottom; no row comes back from history. Upstream pulls
+  history rows down, the console draws over them, and they are gone.
+- Rows go to history only when the text down to the last written row, or the
+  cursor, no longer fits.
+- The first row of the screen is never joined to the last row of history.
+- While the second screen is shown (vim, less) the first one is laid out once,
+  when the program leaves it.
+
+`src/grid/console.rs` lays the rows out by that rule. `Grid::resize` takes it
+under `cfg(windows)` for the grid that reflows; the second screen keeps the
+upstream rule, which is the console's too. `Grid::kept` counts the rows a
+hidden first screen has above it, and is zero once it is shown again.
+`GridCell::is_blank` is a space of any colour, which is what the console trims.
+`Storage::replace_all` puts the rows back together with the new height.
+
+The rule was held against the console itself (Windows 10.0.26300): 500 random
+texts with random changes of size, 1,711 of 1,731 screens the same to the
+character and the cursor. The rest are texts below the cursor longer than the
+screen, and wide letters written over wide letters at the edge. Records of
+PowerShell, cmd and Git Bash with eight changes of size keep 90 of 90 lines;
+upstream's rule kept 40.
+
+A program of another system is not concerned: the engine runs on the computer
+whose terminal it draws.
 
 ## src/lib.rs — three `#[cfg(not(target_arch = "wasm32"))]` lines
 
@@ -252,8 +290,65 @@ template its last reset left, so the reset on its return clears it as a new
 row would be.
 
 None of these getters takes `&mut self`. Only `lib-headless-session` calls
-them. 02 and OX patch in this same copy and do not call them; their
+them. VI02, OSOX and OX patch in this same copy and do not call them; their
 behaviour is the same with or without them.
+
+## Short rows, 2026-12-27
+
+With `Config::short_rows` a terminal keeps the rows that are not written
+without their repeated end: a row stores its cells up to the first one of the
+equal cells at its right edge, and `omitted` says how many more of them follow.
+A row of 80 letters in a terminal of 191 columns takes 1.9 KB instead of 4.5, a
+blank one 32 bytes. A row goes short when it enters history, and every row of
+the screen when a seed was read, when the size changed and when its screen is
+put aside for the other one. Without the setting nothing changes, and a program
+that reads rows as slices (`row[..]`) must leave it off: a slice of a short row
+holds the stored cells only. `Row::cells`, an index by column and `Row::len`
+give the whole row, `Row::stored` says that it is the short form.
+
+- `src/grid/row.rs`: the field `omitted`; `stored`, `cells`, `fill`, `shorten`,
+  `take_dense`, `blank`. An index past the stored cells answers with the last
+  one. A change through an index fills the row first. `reset` makes a short row
+  whole again. A row that ends with half of a wide letter stays whole.
+- `src/grid/mod.rs`: `short_rows`; `scroll_up` gives the wide buffer of a row
+  that goes to history to the new row at the bottom, so a scrolled line makes
+  one small block and frees one; `settle_rows` shortens every row, `settle_row`
+  one of history after a mirrored write. `GridCell` asks for `Clone`.
+- `src/term/mod.rs`: `Config::short_rows`, `settle_rows`; `swap_screens` settles
+  the screen that is put aside; `input_ascii` fills its row before it reads a
+  piece of it.
+- `src/grid/storage.rs`: `with_rows` and `initialize` make blank short rows for
+  such a terminal; `swap` is the one of the slice, a row is five words now;
+  `MAX_CACHE_SIZE` is 100 instead of 1,000 rows for every terminal, 0.5 MB of
+  unused rows at most instead of 4.6.
+- `src/grid/resize.rs`, `src/grid/console.rs`: a row is made whole when it is
+  laid out anew and short when the next one is put down after it.
+- `src/term/cell.rs`: `line_length` reads the whole row.
+
+Held against the same terminal without it (`lab/rows/shortcheck.rs` of the
+memory work): 230,880 comparisons of every cell, of the pictures made from them
+and of a mirrored terminal, with random output, sizes, seeds, screens and
+scroll regions, none different. 200,000 lines take 0.16 instead of 0.17 s plain,
+0.28 instead of 0.25 s coloured; a change of width with 10,000 lines 13 to 18 ms
+instead of 3; the picture of the whole history that follows it 35 to 60 ms
+instead of 55 to 80.
+
+## A screen that ends above its last line, 2026-12-27
+
+`src/grid/resize.rs`: a taller screen takes rows back from history only when it
+is full, that is when its last line has content or holds the cursor. When it
+ends above, the new lines are added below it and nothing moves. Upstream always
+takes rows back. A screen cleared with Ctrl+L then got its cleared lines back,
+more of them with every change of height, and in Monolex the prompt box beneath
+a terminal makes such a change whenever it grows and shrinks. Ghostty and
+xterm.js take rows back only for a cursor on the last line, kitty and the
+Windows console never do.
+
+`src/term/mod.rs`: how far the rows moved is read from the cursor on every
+system, as it was on Windows.
+
+200,000 random terminals made taller: 103,699 ended above their last line and
+kept every row and the cursor, 96,301 came out as upstream's.
 
 ## src/grid/row.rs — `Row::grow` counts the old cells as written, 2026-11-06
 
@@ -268,7 +363,7 @@ a reset whose template matches the new last cell cleared only up to `occ` and
 left the old colour. Counting the old cells as written makes that reset clear
 them too. The cost is one reset of the old cells after a widen.
 
-Headless, 02 and OX patch in this same copy, so Headless's engine and
+Headless, VI02, OSOX and OX patch in this same copy, so Headless's engine and
 every follower reset alike (research atomic-stream W22). Test:
 `lib-headless-session` `a_row_cleared_in_colour_then_widened_clears_in_both_engines`.
 
@@ -300,7 +395,7 @@ Research row: the painter/scene-render wasm32 probe (scene-render-20260917).
 ## Maintenance review 2026-10-24
 
 Owner: Monolex terminal/renderer dependency maintenance. Review weekly and when
-the upstream terminal or the coordinated pins of OX and 02 change. This is a source
+the upstream terminal or coordinated OSOX/VI02/OX pins change. This is a source
 exception, not an upstream LTS designation.
 
 The current upstream registry release reviewed is 0.26.0 (archive SHA256
@@ -326,4 +421,4 @@ one), with native PTY/renderer tests, upstream reference grids, serde loading,
 history-cap/alternate-screen/reset/reflow fixtures and real Wasm acceptance.
 A rebase keeps the exception until those features are upstream; a newer
 version number alone never closes it. Preserve coordinated Git source identity
-for the OX and 02 consumers of this crate.
+for OSOX/VI02/OX consumers of this crate.

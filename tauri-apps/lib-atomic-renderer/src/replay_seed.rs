@@ -11,8 +11,11 @@ use crate::AtomicState;
 pub struct Seed {
     pub bytes: Vec<u8>,
     pub preceding_char: Option<char>,
+    pub left_out: usize,
     pub approximations: Vec<&'static str>,
 }
+
+const READ_AT_ONCE: usize = 64 * 1024 * 1024;
 
 const PEN_FLAGS: Flags = Flags::INVERSE
     .union(Flags::BOLD)
@@ -29,22 +32,67 @@ const CHARSETS: [(CharsetIndex, u8); 4] = [
     (CharsetIndex::G3, b'+'),
 ];
 
+pub fn console_reply(state: &AtomicState, query: &[u8]) -> Option<String> {
+    let term = state.term();
+    let grid = term.grid();
+    let mode = |flag| if term.mode().contains(flag) { 1 } else { 2 };
+    Some(match query {
+        b"\x1b[?6n" => {
+            let point = grid.cursor.point;
+            format!("\x1b[?{};{};1R", point.line.0 + 1, point.column.0 + 1)
+        }
+        b"\x1b[18t" => format!("\x1b[8;{};{}t", grid.screen_lines(), grid.columns()),
+        b"\x1b[?2004$p" => format!("\x1b[?2004;{}$y", mode(TermMode::BRACKETED_PASTE)),
+        b"\x1b[?2027$p" => format!("\x1b[?2027;{}$y", mode(TermMode::CLUSTERS)),
+        b"\x1bP$qm\x1b\\" => {
+            let sgr = Writer::default().sgr(&Pen::of(&grid.cursor.template));
+            format!("\x1bP1$r{sgr}m\x1b\\")
+        }
+        _ => return None,
+    })
+}
+
 pub fn seed(state: &AtomicState) -> Option<Seed> {
     if !state.holds_no_input() {
         return None;
     }
+    let mut history = usize::MAX;
+    loop {
+        let (seed, drawn) = seed_with(state, history);
+        if seed.bytes.len() <= READ_AT_ONCE || drawn == 0 {
+            return Some(seed);
+        }
+        history = (drawn as u128 * READ_AT_ONCE as u128 / seed.bytes.len() as u128 * 15 / 16) as usize;
+    }
+}
+
+fn seed_with(state: &AtomicState, most_history: usize) -> (Seed, usize) {
     let term = state.term();
     let mode = *term.mode();
     let alt = mode.contains(TermMode::ALT_SCREEN);
-    let (primary, alternate) = if alt { (term.inactive_grid(), term.grid()) } else { (term.grid(), term.inactive_grid()) };
+    let fitted;
+    let (primary, alternate) = if alt {
+        let (kept, shown) = (term.inactive_grid(), term.grid());
+        let (lines, columns) = (shown.screen_lines(), shown.columns());
+        fitted = (kept.screen_lines() != lines || kept.columns() != columns).then(|| {
+            let mut grid = kept.clone();
+            grid.resize(true, lines, columns);
+            grid
+        });
+        (fitted.as_ref().unwrap_or(kept), shown)
+    } else {
+        (term.grid(), term.inactive_grid())
+    };
     let (primary_stack, alternate_stack) = if alt {
         (term.inactive_keyboard_mode_stack(), term.keyboard_mode_stack())
     } else {
         (term.keyboard_mode_stack(), term.inactive_keyboard_mode_stack())
     };
+    let history = primary.history_size().min(most_history);
     let mut w = Writer::default();
+    w.widths(mode);
     if alt {
-        w.draw(primary, true);
+        w.draw(primary, history);
         if primary.saved_cursor != primary.cursor {
             w.approximate("primary_saved_cursor");
         }
@@ -53,7 +101,7 @@ pub fn seed(state: &AtomicState) -> Option<Seed> {
         w.raw(b"\x1b[?1049h");
         w.plain();
         w.raw(b"\x1b[2J\x1b[H");
-        w.draw(alternate, false);
+        w.draw(alternate, 0);
         w.saved_cursor(alternate);
         w.kitty_stack(alternate_stack);
     } else {
@@ -64,7 +112,7 @@ pub fn seed(state: &AtomicState) -> Option<Seed> {
             w.plain();
             w.raw(b"\x1b[?1049l");
         }
-        w.draw(primary, true);
+        w.draw(primary, history);
         w.saved_cursor(primary);
         w.kitty_stack(primary_stack);
     }
@@ -106,7 +154,9 @@ pub fn seed(state: &AtomicState) -> Option<Seed> {
     if wanted != top {
         w.raw(format!("\x1b[={wanted};1u").as_bytes());
     }
-    Some(Seed { bytes: w.out, preceding_char: state.preceding_char(), approximations: w.approximations })
+    w.clusters(mode.contains(TermMode::CLUSTERS));
+    (Seed { bytes: w.out, preceding_char: state.preceding_char(), left_out: primary.history_size() - history,
+        approximations: w.approximations }, history)
 }
 
 fn kitty_bits(mode: TermMode) -> u8 {
@@ -215,6 +265,8 @@ struct Writer {
     out: Vec<u8>,
     pen: Pen,
     charsets: [StandardCharset; 4],
+    clusters: bool,
+    joiner: bool,
     approximations: Vec<&'static str>,
 }
 
@@ -257,30 +309,35 @@ impl Writer {
         self.charsets(&wanted);
     }
 
+    fn sgr(&mut self, wanted: &Pen) -> String {
+        let mut params = vec!["0".to_owned()];
+        for (flag, param) in [(Flags::BOLD, "1"), (Flags::DIM, "2"), (Flags::ITALIC, "3"),
+            (Flags::UNDERLINE, "4"), (Flags::DOUBLE_UNDERLINE, "4:2"), (Flags::UNDERCURL, "4:3"),
+            (Flags::DOTTED_UNDERLINE, "4:4"), (Flags::DASHED_UNDERLINE, "4:5"), (Flags::INVERSE, "7"),
+            (Flags::HIDDEN, "8"), (Flags::STRIKEOUT, "9")] {
+            if wanted.flags.contains(flag) {
+                params.push(param.to_owned());
+            }
+        }
+        if let Some(fg) = self.color(wanted.fg, 30, 90, 38, NamedColor::Foreground) {
+            params.push(fg);
+        }
+        if let Some(bg) = self.color(wanted.bg, 40, 100, 48, NamedColor::Background) {
+            params.push(bg);
+        }
+        match wanted.underline {
+            None => {}
+            Some(Color::Indexed(index)) => params.push(format!("58;5;{index}")),
+            Some(Color::Spec(rgb)) => params.push(format!("58;2;{};{};{}", rgb.r, rgb.g, rgb.b)),
+            Some(Color::Named(_)) => self.approximate("color"),
+        }
+        params.join(";")
+    }
+
     fn pen(&mut self, wanted: &Pen) {
         if !self.pen.same_sgr(wanted) {
-            let mut params = vec!["0".to_owned()];
-            for (flag, param) in [(Flags::BOLD, "1"), (Flags::DIM, "2"), (Flags::ITALIC, "3"),
-                (Flags::UNDERLINE, "4"), (Flags::DOUBLE_UNDERLINE, "4:2"), (Flags::UNDERCURL, "4:3"),
-                (Flags::DOTTED_UNDERLINE, "4:4"), (Flags::DASHED_UNDERLINE, "4:5"), (Flags::INVERSE, "7"),
-                (Flags::HIDDEN, "8"), (Flags::STRIKEOUT, "9")] {
-                if wanted.flags.contains(flag) {
-                    params.push(param.to_owned());
-                }
-            }
-            if let Some(fg) = self.color(wanted.fg, 30, 90, 38, NamedColor::Foreground) {
-                params.push(fg);
-            }
-            if let Some(bg) = self.color(wanted.bg, 40, 100, 48, NamedColor::Background) {
-                params.push(bg);
-            }
-            match wanted.underline {
-                None => {}
-                Some(Color::Indexed(index)) => params.push(format!("58;5;{index}")),
-                Some(Color::Spec(rgb)) => params.push(format!("58;2;{};{};{}", rgb.r, rgb.g, rgb.b)),
-                Some(Color::Named(_)) => self.approximate("color"),
-            }
-            self.raw(format!("\x1b[{}m", params.join(";")).as_bytes());
+            let sgr = self.sgr(wanted);
+            self.raw(format!("\x1b[{sgr}m").as_bytes());
         }
         if self.pen.link != wanted.link {
             match &wanted.link {
@@ -322,18 +379,33 @@ impl Writer {
         }
     }
 
-    fn print(&mut self, cell: &Cell) {
-        self.pen(&Pen::of(cell));
-        let mut utf8 = [0u8; 4];
-        self.raw(cell.c.encode_utf8(&mut utf8).as_bytes());
-        for c in cell.zerowidth().unwrap_or_default() {
-            self.raw(c.encode_utf8(&mut utf8).as_bytes());
+    fn clusters(&mut self, on: bool) {
+        if self.clusters != on {
+            self.raw(if on { b"\x1b[?2027h" } else { b"\x1b[?2027l" });
+            self.clusters = on;
         }
     }
 
-    fn draw(&mut self, grid: &Grid<Cell>, history: bool) {
+    fn print(&mut self, cell: &Cell) {
+        self.pen(&Pen::of(cell));
+        let marks = cell.zerowidth().unwrap_or_default();
+        if self.joiner || matches!(cell.c, '\u{1f3fb}'..='\u{1f3ff}') {
+            self.clusters(false);
+        }
+        let mut utf8 = [0u8; 4];
+        self.raw(cell.c.encode_utf8(&mut utf8).as_bytes());
+        if !marks.is_empty() {
+            self.clusters(cell.flags.contains(Flags::WIDE_CHAR));
+        }
+        for c in marks {
+            self.raw(c.encode_utf8(&mut utf8).as_bytes());
+        }
+        self.joiner = marks.last() == Some(&'\u{200d}');
+    }
+
+    fn draw(&mut self, grid: &Grid<Cell>, history: usize) {
         let columns = grid.columns();
-        let top = if history { -(grid.history_size() as i32) } else { 0 };
+        let top = -(history as i32);
         let bottom = grid.screen_lines() as i32;
         let mut screen_line = 0i32;
         let mut wrapped_into = false;
@@ -368,7 +440,7 @@ impl Writer {
                     let mut wide = row[Column(0)].clone();
                     wide.fg = spacer.fg;
                     wide.bg = spacer.bg;
-                    wide.flags = spacer.flags & PEN_FLAGS;
+                    wide.flags = (spacer.flags & PEN_FLAGS) | Flags::WIDE_CHAR;
                     wide.set_underline_color(spacer.underline_color());
                     wide.set_hyperlink(spacer.hyperlink());
                     self.print(&wide);
@@ -439,6 +511,9 @@ impl Writer {
                 self.mark(next);
                 self.print(cell);
                 if is_spacer_of(cell, next) {
+                    if cell.zerowidth().is_some_and(|marks| !marks.is_empty()) && column + 2 < columns {
+                        self.goto(screen_line, column + 2);
+                    }
                     if next.c == '\t' {
                         tabs.push(column + 1);
                     }
@@ -675,6 +750,13 @@ impl Writer {
         }
     }
 
+    fn widths(&mut self, mode: TermMode) {
+        self.clusters(true);
+        if mode.contains(TermMode::WINDOWS_KEYS) {
+            self.raw(b"\x1b[?9001h");
+        }
+    }
+
     fn modes(&mut self, mode: TermMode) {
         for (flag, on, off, default_on) in [
             (TermMode::APP_CURSOR, "\x1b[?1h", "", false),
@@ -690,6 +772,7 @@ impl Writer {
             (TermMode::ALTERNATE_SCROLL, "", "\x1b[?1007l", true),
             (TermMode::URGENCY_HINTS, "", "\x1b[?1042l", true),
             (TermMode::LINE_FEED_NEW_LINE, "\x1b[20h", "", false),
+            (TermMode::REPORT_SCHEME, "\x1b[?2031h", "", false),
         ] {
             let set = mode.contains(flag);
             if set && !default_on {

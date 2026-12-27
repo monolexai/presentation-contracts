@@ -5,7 +5,7 @@ use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
 use web_time::Instant;
 
-use alacritty_terminal::term::{ClipboardType, Config, Term};
+use alacritty_terminal::term::{ClipboardType, Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::{Processor, Rgb};
 
 use super::commit_envelope::{
@@ -17,29 +17,12 @@ use super::sync_observer::{
     CsiSyncTransition, ObservedSyncTimeout, ProtocolObservation, ProtocolObserver,
 };
 use super::{
-    PtyWriteCapture, TermSize, TerminalEmulatorState, INCOMPLETE_SEQUENCE_TIMEOUT_MS,
-    SCROLLBACK_LINES,
+    ColorQuestion, PtyWriteCapture, TermSize, TerminalEmulatorState, INCOMPLETE_SEQUENCE_TIMEOUT_MS,
+    SCHEME, SCROLLBACK_LINES,
 };
 
 pub(super) const VTE_SYNC_BUFFER_LIMIT: usize = 0x20_0000;
 const CLIPBOARD_EFFECT_TTL: Duration = Duration::from_secs(5);
-const XTVERSION_QUERIES: [&[u8]; 2] = [b"\x1b[>q", b"\x1b[>0q"];
-const XTVERSION_REPLY: &str = "\x1bP>|Monolex\x1b\\";
-
-fn version_query_ends(data: &[u8]) -> Vec<usize> {
-    let mut ends = Vec::new();
-    let mut at = 0;
-    while at < data.len() {
-        match XTVERSION_QUERIES.iter().find(|query| data[at..].starts_with(query)) {
-            Some(query) => {
-                at += query.len();
-                ends.push(at);
-            }
-            None => at += 1,
-        }
-    }
-    ends
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ReductionBoundaryEvent {
@@ -160,6 +143,10 @@ impl ReducerEffectLedger {
         state.admission.accepted_entries = state.admission.accepted_entries.saturating_add(1);
         push_pending(&mut state, record, estimated_bytes);
         true
+    }
+
+    pub(super) fn last_sequence(&self) -> u64 {
+        self.lock_state().next_sequence
     }
 
     fn take_commit_effects(&self) -> EffectJournal {
@@ -355,14 +342,15 @@ pub(super) struct TerminalReducer {
     pty_writes: Arc<Mutex<Vec<String>>>,
     emulator_state: Arc<Mutex<TerminalEmulatorState>>,
     effect_ledger: Arc<ReducerEffectLedger>,
+    color_questions: Arc<Mutex<Vec<ColorQuestion>>>,
     input_buffer: Vec<u8>,
     incomplete_seq_deadline: Option<Instant>,
     #[allow(dead_code)]
     panic_count: u32,
     scrollback: usize,
+    short_rows: bool,
     kitty_keyboard: bool,
     cursor_style: u8,
-    version_replies_owed: usize,
     sync_since: Option<Instant>,
     raw_outside_sequence: bool,
 }
@@ -372,21 +360,24 @@ struct NoHandler;
 impl alacritty_terminal::vte::ansi::Handler for NoHandler {}
 
 impl TerminalReducer {
-    pub(super) fn new(cols: u16, rows: u16) -> Self {
-        Self::new_with_scrollback(cols, rows, SCROLLBACK_LINES)
+    pub(super) fn new(cols: u16, rows: u16, short_rows: bool) -> Self {
+        Self::new_with_scrollback(cols, rows, SCROLLBACK_LINES, short_rows)
     }
 
-    pub(super) fn new_with_scrollback(cols: u16, rows: u16, scrollback: usize) -> Self {
+    pub(super) fn new_with_scrollback(cols: u16, rows: u16, scrollback: usize, short_rows: bool) -> Self {
         let dimensions = TermSize::new(cols as usize, rows as usize, scrollback);
         let mut config = Config::default();
         config.scrolling_history = scrollback;
+        config.short_rows = short_rows;
         let pty_writes = Arc::new(Mutex::new(Vec::new()));
         let emulator_state = Arc::new(Mutex::new(TerminalEmulatorState::default()));
         let effect_ledger = Arc::new(ReducerEffectLedger::default());
+        let color_questions = Arc::new(Mutex::new(Vec::new()));
         let event_listener = PtyWriteCapture::new(
             Arc::clone(&pty_writes),
             Arc::clone(&emulator_state),
             Arc::clone(&effect_ledger),
+            Arc::clone(&color_questions),
         );
 
         Self {
@@ -396,13 +387,14 @@ impl TerminalReducer {
             pty_writes,
             emulator_state,
             effect_ledger,
+            color_questions,
             input_buffer: Vec::with_capacity(8192),
             incomplete_seq_deadline: None,
             panic_count: 0,
             scrollback,
+            short_rows,
             kitty_keyboard: false,
             cursor_style: 0,
-            version_replies_owed: 0,
             sync_since: None,
             raw_outside_sequence: true,
         }
@@ -413,7 +405,7 @@ impl TerminalReducer {
     }
 
     pub(super) fn fresh_read(&self, cols: u16, rows: u16) -> Self {
-        let mut next = Self::new_with_scrollback(cols, rows, self.scrollback);
+        let mut next = Self::new_with_scrollback(cols, rows, self.scrollback, self.short_rows);
         next.set_kitty_keyboard(self.kitty_keyboard);
         next.panic_count = self.panic_count;
         next.sync_dimensions(cols, rows);
@@ -454,6 +446,38 @@ impl TerminalReducer {
         self.cursor_style
     }
 
+    pub(super) fn take_color_questions(&self) -> Vec<ColorQuestion> {
+        self.color_questions.lock().map(|mut questions| std::mem::take(&mut *questions)).unwrap_or_default()
+    }
+
+    fn answer(&self, question: ColorQuestion) {
+        let Ok(state) = self.emulator_state.lock() else { return };
+        let reply = if question.index == SCHEME { state.scheme() } else {
+            state.color(question.index).map(|Rgb { r, g, b }|
+                format!("{}{r:02x}{r:02x}/{g:02x}{g:02x}/{b:02x}{b:02x}{}", question.start, question.end))
+        };
+        if let Some(data) = reply { self.write_back(data); }
+    }
+
+    fn write_back(&self, data: String) {
+        self.effect_ledger.record(EffectDelivery::ImmediateAnswerback, ApplicationEffect::PtyWrite { data: data.into() });
+    }
+
+    pub(super) fn mirror_effects(&mut self, style: u8, effects: Vec<EffectRecord>, questions: Vec<ColorQuestion>) {
+        self.cursor_style = style;
+        if let Ok(mut emulator) = self.emulator_state.lock() {
+            emulator.title = self.term.title().map(str::to_owned);
+        }
+        let mut questions = questions.into_iter().peekable();
+        for record in effects {
+            while let Some(question) = questions.next_if(|question| question.after < record.sequence) {
+                self.answer(question);
+            }
+            self.effect_ledger.record(record.delivery, record.effect);
+        }
+        questions.for_each(|question| self.answer(question));
+    }
+
     pub(super) fn panic_count(&self) -> u32 {
         self.panic_count
     }
@@ -480,6 +504,7 @@ impl TerminalReducer {
         let mut config = Config::default();
         config.scrolling_history = self.scrollback;
         config.kitty_keyboard = self.kitty_keyboard;
+        config.short_rows = self.short_rows;
         self.term.set_options(config);
     }
 
@@ -572,45 +597,11 @@ impl TerminalReducer {
         }
 
         let sync_active_before = self.vte_sync_active();
-        boundary_events.extend(self.process_answering_versions(&complete_data));
+        boundary_events.extend(self.process_complete_data(&complete_data));
         ReductionOutcome {
             processed_data: Some(complete_data),
             sync_active_before,
             boundary_events,
-        }
-    }
-
-    fn process_answering_versions(&mut self, data: &[u8]) -> Vec<ReductionBoundaryEvent> {
-        let ends = version_query_ends(data);
-        if ends.is_empty() {
-            let events = self.process_complete_data(data);
-            self.answer_owed_versions();
-            return events;
-        }
-        let mut events = Vec::new();
-        let mut start = 0;
-        for end in ends {
-            events.extend(self.process_complete_data(&data[start..end]));
-            self.version_replies_owed = self.version_replies_owed.saturating_add(1);
-            self.answer_owed_versions();
-            start = end;
-        }
-        if start < data.len() {
-            events.extend(self.process_complete_data(&data[start..]));
-            self.answer_owed_versions();
-        }
-        events
-    }
-
-    fn answer_owed_versions(&mut self) {
-        if self.version_replies_owed == 0 || self.vte_sync_active() {
-            return;
-        }
-        for _ in 0..std::mem::take(&mut self.version_replies_owed) {
-            let _ = self.effect_ledger.record(
-                EffectDelivery::ImmediateAnswerback,
-                ApplicationEffect::PtyWrite { data: Arc::from(XTVERSION_REPLY) },
-            );
         }
     }
 
@@ -633,7 +624,7 @@ impl TerminalReducer {
 
         let mut boundary_events = vec![ReductionBoundaryEvent::IncompleteSequenceTimeout];
         let sync_active_before = self.vte_sync_active();
-        boundary_events.extend(self.process_answering_versions(&buffered));
+        boundary_events.extend(self.process_complete_data(&buffered));
         Some(ReductionOutcome {
             processed_data: Some(buffered),
             sync_active_before,
@@ -682,7 +673,6 @@ impl TerminalReducer {
         self.processor.stop_sync(&mut self.term);
         let _ = self.processor.sync_timeout().take_transitions();
         self.sync_since = None;
-        self.answer_owed_versions();
         Some(ReductionOutcome::with_boundary_events(vec![
             ReductionBoundaryEvent::Csi2026Timeout,
         ]))
@@ -692,7 +682,6 @@ impl TerminalReducer {
         let released_sync = if self.vte_sync_active() {
             self.processor.stop_sync(&mut self.term);
             let _ = self.processor.sync_timeout().take_transitions();
-            self.answer_owed_versions();
             true
         } else {
             false
@@ -799,16 +788,6 @@ impl TerminalReducer {
         }
     }
 
-    fn sync_reported_palette(&self) {
-        if let Ok(mut state) = self.emulator_state.lock() {
-            if state.report_palette {
-                let colors = self.term.colors();
-                state.palette.clear();
-                state.palette.extend((0..256).map(|index| colors[index]));
-            }
-        }
-    }
-
     pub(super) fn set_cell_size(&self, cell_width: u16, cell_height: u16) {
         if let Ok(mut state) = self.emulator_state.lock() {
             state.cell_width = cell_width;
@@ -830,6 +809,7 @@ impl TerminalReducer {
         cursor: Option<Rgb>,
     ) {
         if let Ok(mut state) = self.emulator_state.lock() {
+            let before = state.scheme();
             if let Some(fg) = fg {
                 state.fg = Some(fg);
             }
@@ -839,6 +819,10 @@ impl TerminalReducer {
             if let Some(cursor) = cursor {
                 state.cursor = Some(cursor);
             }
+            let now = state.scheme().filter(|now| before.is_some_and(|before| before != *now));
+            if let Some(report) = now.filter(|_| self.term.mode().contains(TermMode::REPORT_SCHEME)) {
+                self.write_back(report);
+            }
         }
     }
 
@@ -847,9 +831,7 @@ impl TerminalReducer {
         let sync_bytes_before = self.processor.sync_bytes_count();
         let buffer_limit_release = sync_active_before
             && sync_bytes_before.saturating_add(data.len()) >= VTE_SYNC_BUFFER_LIMIT - 1;
-        let active_csi_end_count = count_active_csi_end_markers(data, sync_active_before);
-        let raw_csi_end_count = count_exact_marker(data, b"\x1b[?2026l");
-        self.sync_reported_palette();
+        let (active_csi_end_count, raw_csi_end_count) = csi_end_counts(data, sync_active_before);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             self.processor.advance(&mut self.term, data);
         }));
@@ -1035,22 +1017,21 @@ fn names_sync_mode_inexactly(sequence: &[u8]) -> bool {
     false
 }
 
-fn count_exact_marker(data: &[u8], marker: &[u8]) -> usize {
-    data.windows(marker.len())
-        .filter(|window| *window == marker)
-        .count()
-}
-
-fn count_active_csi_end_markers(data: &[u8], mut active: bool) -> usize {
+fn csi_end_counts(data: &[u8], mut active: bool) -> (usize, usize) {
     const BEGIN: &[u8] = b"\x1b[?2026h";
     const END: &[u8] = b"\x1b[?2026l";
+    if !data.contains(&b'?') {
+        return (0, 0);
+    }
     let mut accepted_ends = 0;
+    let mut raw_ends = 0;
     let mut index = 0;
     while index < data.len() {
         if data[index..].starts_with(BEGIN) {
             active = true;
             index += BEGIN.len();
         } else if data[index..].starts_with(END) {
+            raw_ends += 1;
             if active {
                 accepted_ends += 1;
                 active = false;
@@ -1060,6 +1041,6 @@ fn count_active_csi_end_markers(data: &[u8], mut active: bool) -> usize {
             index += 1;
         }
     }
-    accepted_ends
+    (accepted_ends, raw_ends)
 }
 

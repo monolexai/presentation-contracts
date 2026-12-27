@@ -10,6 +10,8 @@ use crate::index::{Column, Line, Point};
 use crate::term::cell::{Flags, ResetDiscriminant};
 use crate::vte::ansi::{CharsetIndex, StandardCharset};
 
+#[cfg(windows)]
+mod console;
 pub mod resize;
 mod row;
 mod storage;
@@ -19,9 +21,13 @@ mod tests;
 pub use self::row::Row;
 use self::storage::Storage;
 
-pub trait GridCell: Sized {
+pub trait GridCell: Sized + Clone {
     /// Check if the cell contains any content.
     fn is_empty(&self) -> bool;
+
+    fn is_blank(&self) -> bool {
+        self.is_empty()
+    }
 
     /// Perform an opinionated cell reset based on a template cell.
     fn reset(&mut self, template: &Self);
@@ -150,12 +156,26 @@ pub struct Grid<T> {
     scrolled_into_history_total: u64,
     #[cfg_attr(feature = "serde", serde(default))]
     pub(crate) history_evicted_total: u64,
+    #[cfg(windows)]
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub(crate) kept: usize,
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub(crate) short_rows: bool,
 }
 
 impl<T: GridCell + Default + PartialEq> Grid<T> {
     pub fn new(lines: usize, columns: usize, max_scroll_limit: usize) -> Grid<T> {
+        Self::with_rows(lines, columns, max_scroll_limit, false)
+    }
+
+    pub(crate) fn with_rows(
+        lines: usize,
+        columns: usize,
+        max_scroll_limit: usize,
+        short_rows: bool,
+    ) -> Grid<T> {
         Grid {
-            raw: Storage::with_capacity(lines, columns),
+            raw: Storage::with_rows(lines, columns, short_rows),
             max_scroll_limit,
             display_offset: 0,
             saved_cursor: Cursor::default(),
@@ -164,6 +184,24 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             columns,
             scrolled_into_history_total: 0,
             history_evicted_total: 0,
+            #[cfg(windows)]
+            kept: 0,
+            short_rows,
+        }
+    }
+
+    pub(crate) fn settle_rows(&mut self) {
+        if !self.short_rows {
+            return;
+        }
+        for line in -(self.history_size() as i32)..self.lines as i32 {
+            self.raw[Line(line)].shorten();
+        }
+    }
+
+    pub fn settle_row(&mut self, line: Line) {
+        if self.short_rows && line < Line(0) {
+            self.raw[line].shorten();
         }
     }
 
@@ -171,7 +209,9 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
     pub fn update_history(&mut self, history_size: usize) {
         let current_history_size = self.history_size();
         if current_history_size > history_size {
-            self.raw.shrink_lines(current_history_size - history_size);
+            let dropped = current_history_size - history_size;
+            self.raw.shrink_lines(dropped);
+            self.history_evicted_total = self.history_evicted_total.saturating_add(dropped as u64);
         }
         self.display_offset = min(self.display_offset, history_size);
         self.max_scroll_limit = history_size;
@@ -193,7 +233,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         let added = min(count, self.max_scroll_limit - self.history_size());
         self.history_evicted_total = self.history_evicted_total.saturating_add((count - added) as u64);
         if added != 0 {
-            self.raw.initialize(added, self.columns);
+            self.raw.initialize(added, self.columns, self.short_rows);
         }
     }
 
@@ -319,6 +359,14 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             for i in (region.end.0..screen_lines).rev().map(Line::from) {
                 self.raw.swap(i, i - positions);
             }
+
+            if self.short_rows {
+                for i in 1..=min(positions, self.history_size()) as i32 {
+                    if let Some(dense) = self.raw[Line(-i)].take_dense() {
+                        self.raw[region.end - i] = dense;
+                    }
+                }
+            }
         } else {
             // Rotate lines without moving anything into history.
             for i in (region.start.0..region.end.0 - positions as i32).map(Line::from) {
@@ -424,7 +472,7 @@ impl<T> Grid<T> {
         self.truncate();
 
         // Initialize everything with empty new lines.
-        self.raw.initialize(self.max_scroll_limit - self.history_size(), self.columns);
+        self.raw.initialize(self.max_scroll_limit - self.history_size(), self.columns, self.short_rows);
     }
 
     /// This is used only for truncating before saving ref-tests.
@@ -470,6 +518,18 @@ impl<T> Grid<T> {
         self.scrolled_into_history_total
     }
 
+    pub fn mirror_history(&mut self, rows: usize, scrolled: u64)
+    where T: GridCell + Default + PartialEq {
+        let had = self.history_size();
+        if rows < had {
+            self.raw.shrink_lines(had - rows);
+            self.display_offset = self.display_offset.min(rows);
+        } else if rows > had {
+            self.increase_scroll_limit(rows - had);
+        }
+        self.scrolled_into_history_total = scrolled;
+    }
+
     /// MONOLEX: the rows this grid keeps past its active ones (a screen made
     /// shorter, history cleared). A later grow of the screen or of history
     /// takes them back as they are, and its reset may not clear them
@@ -480,7 +540,10 @@ impl<T> Grid<T> {
     }
 
     #[inline]
-    pub fn cursor_cell(&mut self) -> &mut T {
+    pub fn cursor_cell(&mut self) -> &mut T
+    where
+        T: Clone,
+    {
         let point = self.cursor.point;
         &mut self[point.line][point.column]
     }
@@ -521,7 +584,7 @@ impl<T> Index<Point> for Grid<T> {
     }
 }
 
-impl<T> IndexMut<Point> for Grid<T> {
+impl<T: Clone> IndexMut<Point> for Grid<T> {
     #[inline]
     fn index_mut(&mut self, point: Point) -> &mut T {
         &mut self[point.line][point.column]

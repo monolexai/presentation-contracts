@@ -28,6 +28,7 @@ pub(super) struct CommitBuildSource<'a> {
     pub(super) frame_color_pipeline: CellColorPipeline,
     pub(super) strip_policy: &'a StripPolicy,
     pub(super) inverse_cursor: Option<(u16, u16)>,
+    pub(super) short_history: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -58,7 +59,7 @@ impl GridProjector {
         let snapshot = source.snapshot.as_ref();
         let alt_buffer_active = snapshot.screen == SourceScreen::Alternate;
         let terminal_mode = (snapshot.modes.bits & 0xFFFF) as u16;
-        let keyboard_flags = ((snapshot.modes.bits >> 18) & 0x1f) as u8;
+        let keyboard_flags = super::keyboard_flags(snapshot.modes.bits);
         let grid_cols = snapshot.geometry.columns;
         let grid_rows = snapshot.geometry.viewport_rows;
         if grid_cols != self.cols || grid_rows != self.rows {
@@ -98,6 +99,7 @@ impl GridProjector {
                     scroll_delta: 0,
                     terminal_mode,
                     keyboard_flags,
+                    cursor_shape: snapshot.cursor.shape.number(),
                     links: Vec::new(),
                 };
             }
@@ -148,11 +150,8 @@ impl GridProjector {
                     } else {
                         index
                     };
-                    let unchanged = match (snapshot.lines.live_row(index), old.lines.live_row(mapped)) {
-                        (Some(new_line), Some(old_line)) => Arc::ptr_eq(new_line, old_line),
-                        _ => false,
-                    };
-                    let row_dirty = !unchanged;
+                    let row_dirty = !snapshot.lines.same_row(index, &old.lines, mapped)
+                        || snapshot.lines.is_wrapped(index) != old.lines.is_wrapped(mapped);
                     if row_dirty || previous_row_dirty {
                         dirty.push(index);
                     }
@@ -173,6 +172,7 @@ impl GridProjector {
                             snapshot,
                             index,
                             cols,
+                            source.short_history && index < history_size,
                             source.theme_cache,
                             source.frame_color_pipeline,
                             source.truecolor_lru,
@@ -228,6 +228,7 @@ impl GridProjector {
             scroll_delta,
             terminal_mode,
             keyboard_flags,
+            cursor_shape: snapshot.cursor.shape.number(),
             links,
         }
     }
@@ -266,12 +267,14 @@ fn project_all_lines(
     cols: usize,
     total: usize,
 ) -> Vec<LineData> {
+    let history = snapshot.viewport.history_size as usize;
     let mut lines = Vec::with_capacity(total);
     for index in 0..total {
         let (cells, is_wrapped) = project_snapshot_line(
             snapshot,
             index,
             cols,
+            source.short_history && index < history,
             source.theme_cache,
             source.frame_color_pipeline,
             source.truecolor_lru,
@@ -290,13 +293,13 @@ pub(super) fn collect_links(snapshot: &ApplicationSnapshot, lines: &[LineData]) 
     let mut links = Vec::new();
     for line in lines {
         let index = line.index as usize;
-        if index >= snapshot.lines.len() {
+        if index >= snapshot.lines.len() || !snapshot.lines.has_links(index) {
             continue;
         }
-        let source = snapshot.lines.template(index);
+        let source = snapshot.lines.cells(index);
         let mut current: Option<(u16, u16, &std::sync::Arc<SourceHyperlink>)> = None;
         let mut col: u16 = 0;
-        for cell in source.cells.iter() {
+        for cell in source.iter() {
             let width: u16 = match cell.column_kind {
                 SourceColumnKind::Narrow => 1,
                 SourceColumnKind::WideLead => 2,
@@ -332,6 +335,7 @@ pub(super) fn project_snapshot_line(
     snapshot: &ApplicationSnapshot,
     buffer_index: usize,
     columns: usize,
+    short: bool,
     theme_cache: Option<&ThemeTransformCache>,
     pipeline: CellColorPipeline,
     truecolor_lru: &RefCell<LruCache<u32, u32>>,
@@ -340,17 +344,12 @@ pub(super) fn project_snapshot_line(
     if buffer_index >= snapshot.lines.len() {
         return (vec![XtermCell::empty(); columns], false);
     }
-    let line = snapshot.lines.read_row(buffer_index);
     let is_wrapped = snapshot.lines.is_wrapped(buffer_index);
-    let cells = project_source_line(
-        &line.cells,
-        columns,
-        theme_cache,
-        pipeline,
-        truecolor_lru,
-        strip_policy,
-        &snapshot.palette,
-    );
+    let source = snapshot.lines.cells_until_repeated(buffer_index);
+    let mut cells = project_source_line(&source, source.len(), theme_cache, pipeline, truecolor_lru, strip_policy, &snapshot.palette);
+    if let Some(last) = cells.last().filter(|last| !short || last.has_extended()).cloned() {
+        cells.resize(columns, last);
+    }
     (cells, is_wrapped)
 }
 
@@ -408,22 +407,13 @@ pub(super) fn project_source_line(
 pub(super) fn get_inverse_cursor(snapshot: &ApplicationSnapshot) -> Option<(u16, u16)> {
     let history = snapshot.viewport.history_size as usize;
     let viewport_rows = snapshot.geometry.viewport_rows as usize;
-    let cursor_row = snapshot.cursor.position.row;
-    if cursor_row >= 0 && (cursor_row as usize) < viewport_rows {
-        if let Some(line) = snapshot.lines.get(history + cursor_row as usize) {
-            if let Some((column, _)) = find_inverse_range(&line.cells) {
-                return Some((column.min(u16::MAX as usize) as u16, cursor_row as u16));
-            }
-        }
-    }
-    for row in (0..viewport_rows).rev() {
-        if let Some(line) = snapshot.lines.get(history + row) {
-            if let Some((column, _)) = find_inverse_range(&line.cells) {
-                return Some((column.min(u16::MAX as usize) as u16, row as u16));
-            }
-        }
-    }
-    None
+    let cursor_row = usize::try_from(snapshot.cursor.position.row).ok().filter(|row| *row < viewport_rows);
+    let shown = |row: &usize| history + row < snapshot.lines.len() && snapshot.lines.has_inverse(history + row);
+    let at = |row: usize, column: usize| (column.min(u16::MAX as usize) as u16, row as u16);
+    cursor_row.filter(shown)
+        .and_then(|row| Some(at(row, find_inverse_range(&snapshot.lines.cells(history + row))?.0)))
+        .or_else(|| (0..viewport_rows).rev().filter(shown)
+            .find_map(|row| Some(at(row, find_inverse_caret(&snapshot.lines.cells(history + row))?.0))))
 }
 
 pub(super) fn extract_line(

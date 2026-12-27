@@ -2,7 +2,6 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::{Color as AlacrittyColor, NamedColor};
 use lru::LruCache;
 use std::cell::RefCell;
-use unicode_width::UnicodeWidthChar;
 
 use crate::atomic_cell_converter::XtermCell;
 
@@ -161,7 +160,7 @@ pub fn from_alacritty_xterm_clean_network(
     } else if flags.contains(Flags::WIDE_CHAR) {
         2u32
     } else {
-        cell.c.width().unwrap_or(1) as u32
+        1u32
     };
 
     let combined = cell.zerowidth().and_then(|zw| {

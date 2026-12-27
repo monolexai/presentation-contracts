@@ -2,14 +2,14 @@
 
 use std::cmp::{max, min};
 use std::ops::{Index, IndexMut, Range, RangeFrom, RangeFull, RangeTo, RangeToInclusive};
-use std::{ptr, slice};
+use std::{mem, ptr, slice};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
 use crate::grid::GridCell;
 use crate::index::Column;
-use crate::term::cell::ResetDiscriminant;
+use crate::term::cell::{Flags, ResetDiscriminant};
 
 /// A row in the grid.
 #[derive(Default, Clone, Debug)]
@@ -22,11 +22,40 @@ pub struct Row<T> {
     /// This is the upper bound on the number of elements in the row, which have been modified
     /// since the last reset. All cells after this point are guaranteed to be equal.
     pub(crate) occ: usize,
+
+    #[cfg_attr(feature = "serde", serde(default))]
+    omitted: usize,
 }
 
 impl<T: PartialEq> PartialEq for Row<T> {
     fn eq(&self, other: &Self) -> bool {
-        self.inner == other.inner
+        self.len() == other.len() && self.cells().eq(other.cells())
+    }
+}
+
+impl<T: GridCell + Default + PartialEq> Row<T> {
+    pub fn shorten(&mut self) {
+        let _ = self.take_dense();
+    }
+
+    pub(crate) fn take_dense(&mut self) -> Option<Row<T>> {
+        if self.omitted > 0 {
+            return None;
+        }
+        let len = self.inner.len();
+        let mut stored = min(self.occ + 1, len);
+        while stored > 1 && self.inner[stored - 2] == self.inner[stored - 1] {
+            stored -= 1;
+        }
+        let halves = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER;
+        if stored + len / 8 >= len || self.inner[len - 1].flags().intersects(halves) {
+            return None;
+        }
+        let occ = if self.inner[len - 1] == T::default() { 0 } else { len };
+        let kept = self.inner[..stored].iter_mut().map(mem::take).collect();
+        let dense = mem::replace(&mut self.inner, kept);
+        self.omitted = len - stored;
+        Some(Row { inner: dense, occ, omitted: 0 })
     }
 }
 
@@ -52,7 +81,11 @@ impl<T: Default> Row<T> {
             inner.set_len(columns);
         }
 
-        Row { inner, occ: 0 }
+        Row { inner, occ: 0, omitted: 0 }
+    }
+
+    pub(crate) fn blank(columns: usize) -> Row<T> {
+        Row { inner: vec![T::default()], occ: 0, omitted: columns - 1 }
     }
 
     /// Increase the number of columns in the row.
@@ -100,6 +133,12 @@ impl<T: Default> Row<T> {
     {
         debug_assert!(!self.inner.is_empty());
 
+        if self.omitted > 0 {
+            self.occ = self.len();
+            self.inner.resize_with(self.occ, T::default);
+            self.omitted = 0;
+        }
+
         // Mark all cells as dirty if template cell changed.
         let len = self.inner.len();
         if self.inner[len - 1].discriminant() != template.discriminant() {
@@ -119,12 +158,36 @@ impl<T: Default> Row<T> {
 impl<T> Row<T> {
     #[inline]
     pub fn from_vec(vec: Vec<T>, occ: usize) -> Row<T> {
-        Row { inner: vec, occ }
+        Row { inner: vec, occ, omitted: 0 }
     }
 
     #[inline]
     pub fn len(&self) -> usize {
-        self.inner.len()
+        self.inner.len() + self.omitted
+    }
+
+    #[inline]
+    pub fn stored(&self) -> &[T] {
+        &self.inner
+    }
+
+    #[inline]
+    pub fn cells(&self) -> impl DoubleEndedIterator<Item = &T> + ExactSizeIterator + '_ {
+        (0..self.len()).map(|column| &self[Column(column)])
+    }
+
+    #[inline]
+    pub fn fill(&mut self)
+    where
+        T: Clone,
+    {
+        if self.omitted > 0 {
+            let len = self.len();
+            if let Some(last) = self.inner.last().cloned() {
+                self.inner.resize(len, last);
+            }
+            self.omitted = 0;
+        }
     }
 
     /// MONOLEX: how many cells from the left a write touched since the last
@@ -141,7 +204,11 @@ impl<T> Row<T> {
     }
 
     #[inline]
-    pub fn last_mut(&mut self) -> Option<&mut T> {
+    pub fn last_mut(&mut self) -> Option<&mut T>
+    where
+        T: Clone,
+    {
+        self.fill();
         self.occ = self.inner.len();
         self.inner.last_mut()
     }
@@ -192,12 +259,13 @@ impl<'a, T> IntoIterator for &'a Row<T> {
     }
 }
 
-impl<'a, T> IntoIterator for &'a mut Row<T> {
+impl<'a, T: Clone> IntoIterator for &'a mut Row<T> {
     type IntoIter = slice::IterMut<'a, T>;
     type Item = &'a mut T;
 
     #[inline]
     fn into_iter(self) -> slice::IterMut<'a, T> {
+        self.fill();
         self.occ = self.len();
         self.inner.iter_mut()
     }
@@ -208,13 +276,17 @@ impl<T> Index<Column> for Row<T> {
 
     #[inline]
     fn index(&self, index: Column) -> &T {
+        if self.omitted > 0 && index.0 >= self.inner.len() {
+            return &self.inner[self.inner.len() - 1];
+        }
         &self.inner[index.0]
     }
 }
 
-impl<T> IndexMut<Column> for Row<T> {
+impl<T: Clone> IndexMut<Column> for Row<T> {
     #[inline]
     fn index_mut(&mut self, index: Column) -> &mut T {
+        self.fill();
         self.occ = max(self.occ, *index + 1);
         &mut self.inner[index.0]
     }
@@ -229,9 +301,10 @@ impl<T> Index<Range<Column>> for Row<T> {
     }
 }
 
-impl<T> IndexMut<Range<Column>> for Row<T> {
+impl<T: Clone> IndexMut<Range<Column>> for Row<T> {
     #[inline]
     fn index_mut(&mut self, index: Range<Column>) -> &mut [T] {
+        self.fill();
         self.occ = max(self.occ, *index.end);
         &mut self.inner[(index.start.0)..(index.end.0)]
     }
@@ -246,9 +319,10 @@ impl<T> Index<RangeTo<Column>> for Row<T> {
     }
 }
 
-impl<T> IndexMut<RangeTo<Column>> for Row<T> {
+impl<T: Clone> IndexMut<RangeTo<Column>> for Row<T> {
     #[inline]
     fn index_mut(&mut self, index: RangeTo<Column>) -> &mut [T] {
+        self.fill();
         self.occ = max(self.occ, *index.end);
         &mut self.inner[..(index.end.0)]
     }
@@ -263,9 +337,10 @@ impl<T> Index<RangeFrom<Column>> for Row<T> {
     }
 }
 
-impl<T> IndexMut<RangeFrom<Column>> for Row<T> {
+impl<T: Clone> IndexMut<RangeFrom<Column>> for Row<T> {
     #[inline]
     fn index_mut(&mut self, index: RangeFrom<Column>) -> &mut [T] {
+        self.fill();
         self.occ = self.len();
         &mut self.inner[(index.start.0)..]
     }
@@ -280,9 +355,10 @@ impl<T> Index<RangeFull> for Row<T> {
     }
 }
 
-impl<T> IndexMut<RangeFull> for Row<T> {
+impl<T: Clone> IndexMut<RangeFull> for Row<T> {
     #[inline]
     fn index_mut(&mut self, _: RangeFull) -> &mut [T] {
+        self.fill();
         self.occ = self.len();
         &mut self.inner[..]
     }
@@ -297,9 +373,10 @@ impl<T> Index<RangeToInclusive<Column>> for Row<T> {
     }
 }
 
-impl<T> IndexMut<RangeToInclusive<Column>> for Row<T> {
+impl<T: Clone> IndexMut<RangeToInclusive<Column>> for Row<T> {
     #[inline]
     fn index_mut(&mut self, index: RangeToInclusive<Column>) -> &mut [T] {
+        self.fill();
         self.occ = max(self.occ, *index.end + 1);
         &mut self.inner[..=(index.end.0)]
     }
